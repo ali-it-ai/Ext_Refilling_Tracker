@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { Bell, LogOut, Search } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import { DisplayMenu } from "@/components/display-menu";
 import { LangSwitch } from "@/components/lang-switch";
 import { Logo } from "@/components/logo";
-import { signOut } from "@/lib/auth-actions";
 import type { Display } from "@/lib/display";
 import type { CurrentUser } from "@/lib/session";
 
@@ -15,7 +14,7 @@ function SearchBox({ className }: { className?: string }) {
         <span className="sr-only">Search</span>
         <input
           name="q"
-          placeholder="Search name, mobile, code, bill no."
+          placeholder="Search S. No., client, mobile, technician"
           className="h-10 w-full rounded-full border border-input bg-muted/60 pr-4 pl-10 text-sm outline-none focus:border-brand focus:bg-card focus:ring-[3px] focus:ring-brand/20"
         />
       </label>
@@ -28,7 +27,7 @@ export function AppHeader({ user, display, lang }: { user: CurrentUser; display:
   return (
     <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur">
       <div className="flex h-16 items-center gap-2 px-4 sm:px-6">
-        <Link href="/today" className="lg:hidden" aria-label="Home">
+        <Link href="/refilling" className="lg:hidden" aria-label="Home">
           <Logo compact className="px-2 py-1.5" />
         </Link>
         <SearchBox className="hidden max-w-xl flex-1 lg:block" />
@@ -48,11 +47,6 @@ export function AppHeader({ user, display, lang }: { user: CurrentUser; display:
               <span className="block text-xs text-muted-foreground">{user.designation}</span>
             </span>
           </div>
-          <form action={signOut} className="lg:hidden">
-            <button className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent" aria-label="Sign out">
-              <LogOut className="size-5" />
-            </button>
-          </form>
         </div>
       </div>
       <div className="px-4 pb-3 lg:hidden">

@@ -11,18 +11,18 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 → sign in with `admin` / `demo123` (manager, sees ₹ rates)
-or `store` / `demo123` (entry level, rates hidden).
+Open http://localhost:3000 — there is no login; the app opens straight on the module
+as a demo admin (`lib/session.ts`). In the main app, its own login and access take over.
 
 ## What is inside
 
 - **Stack:** Next.js 16 (App Router, `proxy.ts`), React 19, TypeScript, Tailwind CSS 4 (tokens in `app/globals.css`), lucide-react, exceljs.
-- **App shell:** resizable sidebar (My work + departments), sticky header (search, bell, **Aa** display settings, हिं/EN, avatar), phone bottom bar.
+- **App shell:** resizable sidebar (Service → Refilling Tracker only; the other modules live in the main app), sticky header (search, bell, **Aa** display settings, हिं/EN, avatar), phone bottom bar.
 - **Module `/refilling`** (Service department), tabs:
   | Tab | Route |
   |---|---|
   | Dashboard | `/refilling` — period filter in URL, 6 KPI cards with "vs pichla", CSS-only charts, attention list, Excel |
-  | Bill (Challan / Invoice) | `/refilling/bills` — URL filters, status chips with counts, 50/page, "Sab filter hatayein"; `/bills/new`, `/bills/[id]` |
+  | Bill (Challan / Invoice) | `/refilling/bills` — URL filters, status chips with counts, 50/page, "Sab filter hatayein"; `/bills/new` is the paper slip as a form (client, pickup, delivery, reason, condition, 7 extinguisher types, signatures, remarks); `/bills/[id]` |
   | Photos | `/refilling/photos` |
   | T&C Library | `/refilling/terms` |
   | Module access | `/refilling/settings/access` |

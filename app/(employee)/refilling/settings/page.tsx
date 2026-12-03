@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select } from "@/components/ui/input";
 import { requireUser } from "@/lib/session";
+import { NEXT_SNO, TECHS } from "@/lib/refilling/data";
 
 export const metadata: Metadata = { title: "Settings · Refilling" };
 
@@ -14,14 +15,13 @@ export default async function SettingsPage() {
     <form className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Bill numbering</CardTitle>
-          <CardDescription>Naya FY shuru hone par number 0001 se.</CardDescription>
+          <CardTitle>S. No. (slip numbering)</CardTitle>
+          <CardDescription>Printed book ki tarah ek hi series — Challan / Invoice dono ke liye.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label="Challan prefix"><Input defaultValue="CH" disabled={off} /></Field>
-          <Field label="Invoice prefix"><Input defaultValue="INV" disabled={off} /></Field>
-          <Field label="Next challan no."><Input type="number" defaultValue={129} disabled={off} /></Field>
-          <Field label="Next invoice no."><Input type="number" defaultValue={129} disabled={off} /></Field>
+          <Field label="Next S. No."><Input type="number" defaultValue={NEXT_SNO} disabled={off} /></Field>
+          <Field label="Reset every FY?"><Select defaultValue="no" disabled={off}><option value="no">No — chalta rahe</option><option value="yes">Yes — 1 April se 1</option></Select></Field>
+          <Field label="Technicians list" hint="Pickup By / Delivered By me yahi naam aayenge" className="sm:col-span-2"><Input defaultValue={TECHS.join(", ")} disabled={off} /></Field>
         </CardContent>
       </Card>
       <Card>
@@ -55,10 +55,11 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3 text-sm">
           {[
-            ["Inward photo zaroori", true],
+            ["Pickup photo zaroori", true],
             ["Delivery photo zaroori", true],
             ["Gallery se upload allow (sirf manager)", false],
             ["Photo par time + GPS stamp", true],
+            ["Pickup + delivery dono par client signature zaroori", true],
           ].map(([l, v]) => (
             <label key={String(l)} className="flex items-center gap-2">
               <Checkbox defaultChecked={Boolean(v)} disabled={off} /> {l}

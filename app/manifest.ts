@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "The Fire Wala OS",
     short_name: "Fire Wala",
-    start_url: "/today",
+    start_url: "/refilling",
     display: "standalone",
     background_color: "#004890",
     theme_color: "#004890",

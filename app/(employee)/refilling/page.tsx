@@ -6,7 +6,7 @@ import { Section } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { inr, istDate, num } from "@/lib/format";
-import { BILLS, BILL_STATUS, DEMO_TODAY, EXT_TYPES, billTotal, cylinders } from "@/lib/refilling/data";
+import { BILLS, BILL_STATUS, DEMO_TODAY, EXT_TYPES, billTotal, cylinders, signMissing } from "@/lib/refilling/data";
 import { inRange, resolvePeriod } from "@/lib/refilling/period";
 import { requireUser } from "@/lib/session";
 
@@ -54,7 +54,7 @@ export default async function RefillingDashboard({ searchParams }: { searchParam
   })).sort((a, b) => b.value - a.value);
 
   const custMap = new Map<string, number>();
-  for (const b of inCur) custMap.set(b.customer, (custMap.get(b.customer) ?? 0) + (money ? billTotal(b) : cylinders(b)));
+  for (const b of inCur) custMap.set(b.clientName, (custMap.get(b.clientName) ?? 0) + (money ? billTotal(b) : cylinders(b)));
   const topCustomers = [...custMap.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
@@ -78,7 +78,9 @@ export default async function RefillingDashboard({ searchParams }: { searchParam
   const attention = [
     ...overdue.slice(0, 4).map((b) => ({ b, why: "Payment overdue", tone: "red" as const })),
     ...live.filter((b) => b.status === "draft").slice(0, 3).map((b) => ({ b, why: "Draft — send nahi hua", tone: "yellow" as const })),
-    ...live.filter((b) => b.photos === 0).slice(0, 3).map((b) => ({ b, why: "Photo missing", tone: "yellow" as const })),
+    ...live.filter((b) => !b.delivery).slice(0, 3).map((b) => ({ b, why: "Delivery pending", tone: "yellow" as const })),
+    ...live.filter(signMissing).slice(0, 3).map((b) => ({ b, why: "Signature missing", tone: "yellow" as const })),
+    ...live.filter((b) => b.photos === 0).slice(0, 2).map((b) => ({ b, why: "Photo missing", tone: "yellow" as const })),
   ];
 
   return (
@@ -95,8 +97,8 @@ export default async function RefillingDashboard({ searchParams }: { searchParam
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <KpiCard label="Cylinders refilled" value={num(k.cyl[0])} sub={`${num(k.cyl[1])} pichle period me`} delta={pctDelta(k.cyl[0], k.cyl[1])} href={`/refilling/bills?${range}`} />
-        <KpiCard label="Bills made" value={num(k.bills[0])} sub="Challan + invoice" delta={pctDelta(k.bills[0], k.bills[1])} href={`/refilling/bills?${range}`} />
-        {money && <KpiCard label="Billed" value={inr(k.billed[0], { short: true })} sub="Incl. GST" delta={pctDelta(k.billed[0], k.billed[1])} href={`/refilling/bills?kind=invoice&${range}`} />}
+        <KpiCard label="Bills made" value={num(k.bills[0])} sub="Challan / invoice slips" delta={pctDelta(k.bills[0], k.bills[1])} href={`/refilling/bills?${range}`} />
+        {money && <KpiCard label="Billed" value={inr(k.billed[0], { short: true })} sub="Incl. GST" delta={pctDelta(k.billed[0], k.billed[1])} href={`/refilling/bills?${range}`} />}
         {money && <KpiCard label="Collected" value={inr(k.paid[0], { short: true })} sub="Paid bills" delta={pctDelta(k.paid[0], k.paid[1])} href={`/refilling/bills?status=paid&${range}`} />}
         <KpiCard label="Overdue" value={money ? inr(overdueAmt, { short: true }) : num(overdue.length)} sub={`${overdue.length} invoices · aaj tak`} href="/refilling/bills?status=overdue" />
         <KpiCard label="Photo missing" value={num(k.noPhoto[0])} sub="Bills without proof" delta={pctDelta(k.noPhoto[0], k.noPhoto[1])} upIsGood={false} href={`/refilling/bills?photos=missing&${range}`} />
@@ -127,8 +129,8 @@ export default async function RefillingDashboard({ searchParams }: { searchParam
                 <li key={b.id + why}>
                   <Link href={`/refilling/bills/${b.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-accent">
                     <AlertTriangle className={tone === "red" ? "size-4 text-danger" : "size-4 text-warning"} />
-                    <span className="font-semibold">{b.no}</span>
-                    <span className="text-muted-foreground">{b.customer}</span>
+                    <span className="font-semibold">S. No. {b.sNo}</span>
+                    <span className="text-muted-foreground">{b.clientName}</span>
                     <Badge tone={tone} className="ml-auto">{why}</Badge>
                     <Badge tone={BILL_STATUS[b.status].tone}>{BILL_STATUS[b.status].label}</Badge>
                   </Link>

@@ -21,7 +21,7 @@ const STAGE_BG: Record<PhotoStage, string> = {
 export default async function PhotosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const p = flat(await searchParams);
   const q = (p.q ?? "").toLowerCase();
-  const base = PHOTOS.filter((ph) => (!q || [ph.billNo, ph.customer, ph.takenBy, ph.type].some((s) => s.toLowerCase().includes(q))) && (p.gps !== "missing" || !ph.gps));
+  const base = PHOTOS.filter((ph) => (!q || [String(ph.sNo), ph.customer, ph.takenBy, ph.type].some((s) => s.toLowerCase().includes(q))) && (p.gps !== "missing" || !ph.gps));
   const counts = { all: base.length, inward: 0, refill: 0, delivery: 0 } as Record<string, number>;
   base.forEach((ph) => counts[ph.stage]++);
   const rows = p.stage ? base.filter((ph) => ph.stage === p.stage) : base;
@@ -30,7 +30,7 @@ export default async function PhotosPage({ searchParams }: { searchParams: Promi
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <SearchForm base={BASE} params={p} placeholder="Bill no., customer, staff…" />
+        <SearchForm base={BASE} params={p} placeholder="S. No., client, technician…" />
         <Link href="/refilling/bills?photos=missing" className="text-sm font-semibold text-danger hover:underline">
           {noPhotoBills} bills me photo missing →
         </Link>
@@ -60,7 +60,7 @@ export default async function PhotosPage({ searchParams }: { searchParams: Promi
               </div>
               <div className="flex flex-col gap-1 p-3 text-sm">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="truncate font-semibold">{ph.billNo}</span>
+                  <span className="truncate font-semibold">S. No. {ph.sNo}</span>
                   {ph.gps ? <MapPin className="size-3.5 shrink-0 text-success" aria-label="GPS ok" /> : <MapPinOff className="size-3.5 shrink-0 text-danger" aria-label="GPS missing" />}
                 </div>
                 <span className="truncate text-xs text-muted-foreground">{ph.customer}</span>
