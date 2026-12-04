@@ -27,7 +27,7 @@ export const DEPARTMENTS: Department[] = [
     key: "service",
     label: "Service",
     icon: "wrench",
-    purpose: "Extinguisher refilling — pickup se delivery aur bill tak.",
+    purpose: "Extinguisher refilling — pickup se delivery, bill aur register tak.",
     items: [
       {
         key: "refilling",
@@ -35,6 +35,13 @@ export const DEPARTMENTS: Department[] = [
         href: "/refilling",
         icon: "fire-extinguisher",
         blurb: "Pickup → refilling → delivery → challan / invoice",
+      },
+      {
+        key: "refilling-record",
+        label: "Refilling Record",
+        href: "/refilling-record",
+        icon: "notebook-tabs",
+        blurb: "Register — receipt se refilling aur handover tak har cylinder ka record",
       },
     ],
   },

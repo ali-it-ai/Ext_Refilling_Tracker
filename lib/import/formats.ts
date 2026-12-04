@@ -55,6 +55,39 @@ export const IMPORT_FORMATS: ImportFormat[] = [
   },
 ];
 
+/** Refilling Record register (separate module, same registry) */
+export const RECORD_IMPORT_FORMATS: ImportFormat[] = [
+  {
+    key: "refill-records",
+    title: "Register entries (old data)",
+    blurb: "Purana register ek saath daalne ke liye — ek row = ek type ki cylinders. Same Sr. No. ki rows ek entry banengi.",
+    columns: [
+      { name: "Sr. No.", required: true, example: "1" },
+      { name: "Date of receipt", required: true, example: "2026-11-15", note: "YYYY-MM-DD" },
+      { name: "Received From", required: true, example: "Demo Textiles Pvt Ltd" },
+      { name: "Contact Person", example: "Mr. A. Verma" },
+      { name: "Type of cylinder", required: true, example: "ABC", note: "ABC / CO2 / DCP / BC / Water / Foam / Modular" },
+      { name: "Capacity", required: true, example: "6" },
+      { name: "Capacity unit", required: true, example: "kg", note: "kg / litre" },
+      { name: "No. (NOS)", required: true, example: "4" },
+      { name: "Condition (received)", example: "Ok", note: "Ok / Damaged / Leaking" },
+      { name: "Brought by", example: "team", note: "team / client" },
+      { name: "Brought by (name)", example: "Ravi Kumar" },
+      { name: "Refilling Date", example: "2026-11-16" },
+      { name: "Powder used", example: "24" },
+      { name: "Powder unit", example: "kg", note: "kg / g / litre" },
+      { name: "Accessories used", example: "Gauge, Ring", note: "comma list — sab cylinders par lagega: Gauge / Hose / Valve / Ring / Belt" },
+      { name: "Work performed", example: "Cleaning, Refilling", note: "comma list: Cleaning / Painting / Valve replace / Leak test / Refilling" },
+      { name: "Name of technician", example: "Sunil Yadav" },
+      { name: "Final condition", example: "Ok", note: "Ok / Repair needed" },
+      { name: "Dispatch Date", example: "2026-11-18" },
+      { name: "Client Representative", example: "Mr. A. Verma" },
+      { name: "Condition during handover", example: "Good", note: "Ok / Good / Other" },
+      { name: "Delivery status", example: "Delivered", note: "Delivered / Pending" },
+    ],
+  },
+];
+
 export function findFormat(key: string) {
-  return IMPORT_FORMATS.find((f) => f.key === key);
+  return [...IMPORT_FORMATS, ...RECORD_IMPORT_FORMATS].find((f) => f.key === key);
 }

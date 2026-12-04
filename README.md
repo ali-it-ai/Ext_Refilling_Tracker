@@ -17,7 +17,7 @@ as a demo admin (`lib/session.ts`). In the main app, its own login and access ta
 ## What is inside
 
 - **Stack:** Next.js 16 (App Router, `proxy.ts`), React 19, TypeScript, Tailwind CSS 4 (tokens in `app/globals.css`), lucide-react, exceljs.
-- **App shell:** resizable sidebar (Service → Refilling Tracker only; the other modules live in the main app), sticky header (search, bell, **Aa** display settings, हिं/EN, avatar), phone bottom bar.
+- **App shell:** resizable sidebar (Service → Refilling Tracker and Refilling Record; the other modules live in the main app), sticky header (search, bell, **Aa** display settings, हिं/EN, avatar), phone bottom bar.
 - **Module `/refilling`** (Service department), tabs:
   | Tab | Route |
   |---|---|
@@ -28,6 +28,9 @@ as a demo admin (`lib/session.ts`). In the main app, its own login and access ta
   | Module access | `/refilling/settings/access` |
   | Settings | `/refilling/settings` |
   | Import / Export | `/refilling/import-export` — "Download format (Excel)" + exports |
+- **Module `/refilling-record`** (Service department): a register from receipt to handover, per cylinder. Tabs: Dashboard ·
+  Record Entry (`/entry`, 16 fields in 5 boxes, per-cylinder accessories / work / final condition) · All Records (`/records`, filters) ·
+  Module access · Settings · Import / Export. Full spec: `docs/REFILLING-RECORD-BLUEPRINT.md`.
 - Demo data: `lib/refilling/data.ts` (later replaced by Supabase tables, same shapes).
 - Logo: company flame mark `public/brand/flame.png` (+ name in text) in `components/logo.tsx`; app icon `app/icon.png`.
 

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, Grid2x2, Images, LayoutDashboard, Plus, ReceiptText, X } from "lucide-react";
+import { ChevronDown, Grid2x2, Images, LayoutDashboard, ListFilter, Plus, ReceiptText, X } from "lucide-react";
 import { DEPARTMENTS, type MenuItem } from "@/lib/menus";
 import { REFILL_TABS } from "@/lib/refilling/tabs";
+import { RECORD_TABS } from "@/lib/refill-record/tabs";
 import { Icon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
@@ -149,17 +150,35 @@ export function SideNav({ userName, designation, initialWidth }: { userName: str
   );
 }
 
-const MOBILE_TABS = [
-  { label: "Dashboard", href: "/refilling", icon: LayoutDashboard, exact: true },
-  { label: "Bills", href: "/refilling/bills", icon: ReceiptText },
-  { label: "New", href: "/refilling/bills/new", icon: Plus, exact: true },
-  { label: "Photos", href: "/refilling/photos", icon: Images },
-];
+const MODULES = {
+  tracker: {
+    title: "Refilling Tracker",
+    tabs: REFILL_TABS,
+    quick: [
+      { label: "Dashboard", href: "/refilling", icon: LayoutDashboard, exact: true },
+      { label: "Bills", href: "/refilling/bills", icon: ReceiptText },
+      { label: "New", href: "/refilling/bills/new", icon: Plus, exact: true },
+      { label: "Photos", href: "/refilling/photos", icon: Images },
+    ],
+  },
+  record: {
+    title: "Refilling Record",
+    tabs: RECORD_TABS,
+    quick: [
+      { label: "Dashboard", href: "/refilling-record", icon: LayoutDashboard, exact: true },
+      { label: "Entry", href: "/refilling-record/entry", icon: Plus, exact: false },
+      { label: "Records", href: "/refilling-record/records", icon: ListFilter, exact: false },
+      { label: "Tracker", href: "/refilling", icon: ReceiptText, exact: true },
+    ],
+  },
+};
 
 /** Phone bottom tab bar + "More" sheet */
 export function MobileNav() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const mod = path.startsWith("/refilling-record") ? MODULES.record : MODULES.tracker;
+  const MOBILE_TABS = mod.quick;
   return (
     <>
       <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick">
@@ -186,13 +205,13 @@ export function MobileNav() {
           <button className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => setOpen(false)} />
           <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-2xl bg-card p-4 pb-10 shadow-raised">
             <div className="mb-2 flex items-center justify-between">
-              <p className="font-bold">Refilling Tracker</p>
+              <p className="font-bold">{mod.title}</p>
               <button onClick={() => setOpen(false)} className="flex size-10 items-center justify-center rounded-md hover:bg-accent" aria-label="Close">
                 <X className="size-5" />
               </button>
             </div>
-            <ul className="flex flex-col gap-0.5">
-              {REFILL_TABS.map((t) => (
+            <ul className="mb-4 flex flex-col gap-0.5">
+              {mod.tabs.map((t) => (
                 <li key={t.href}>
                   <Link href={t.href} onClick={() => setOpen(false)} className="block rounded-md px-3 py-3 font-medium hover:bg-accent">
                     {t.label}
@@ -200,6 +219,7 @@ export function MobileNav() {
                 </li>
               ))}
             </ul>
+            <NavGroups path={path} onNavigate={() => setOpen(false)} />
           </div>
         </div>
       )}
