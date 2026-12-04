@@ -21,10 +21,9 @@ export function resolvePeriod(p: string | undefined, from?: string, to?: string)
   const now = DEMO_TODAY;
   const end = new Date(now.getTime() + day);
   switch (p) {
-    case "week": {
-      const s = new Date(now.getTime() - ((now.getDay() + 6) % 7) * day);
-      s.setHours(0, 0, 0, 0);
-      return { key: "week", cur: { from: s, to: end, label: "This week" }, prev: { from: new Date(s.getTime() - 7 * day), to: s, label: "Last week" } };
+    case "month": {
+      const s = startOfMonth(now);
+      return { key: "month", cur: { from: s, to: end, label: "This month" }, prev: { from: new Date(now.getFullYear(), now.getMonth() - 1, 1), to: new Date(now.getFullYear(), now.getMonth() - 1, now.getDate() + 1), label: "Last month (same days)" } };
     }
     case "last-month": {
       const s = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -47,8 +46,10 @@ export function resolvePeriod(p: string | undefined, from?: string, to?: string)
       return { key: "custom", cur: { from: f, to: t, label: "Custom" }, prev: { from: new Date(f.getTime() - len), to: f, label: "Previous" } };
     }
     default: {
-      const s = startOfMonth(now);
-      return { key: "month", cur: { from: s, to: end, label: "This month" }, prev: { from: new Date(now.getFullYear(), now.getMonth() - 1, 1), to: new Date(now.getFullYear(), now.getMonth() - 1, now.getDate() + 1), label: "Last month (same days)" } };
+      // "This week" is the default when the dashboard opens
+      const s = new Date(now.getTime() - ((now.getDay() + 6) % 7) * day);
+      s.setHours(0, 0, 0, 0);
+      return { key: "week", cur: { from: s, to: end, label: "This week" }, prev: { from: new Date(s.getTime() - 7 * day), to: s, label: "Last week" } };
     }
   }
 }

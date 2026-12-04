@@ -1,11 +1,11 @@
 # Extinguisher Refilling Tracker: Module Blueprint (to add into The Fire Wala OS)
 
-> I wrote this file on 3 Dec 2026 from the demo repo `ali-it-ai/ext_refilling_tracker`,
-> branch `claude/funny-hamilton-kdckvt`, latest commit `cdf9f6c`.
+> I wrote this file on 3 Dec 2026 (updated 4 Dec 2026) from the demo repo `ali-it-ai/ext_refilling_tracker`,
+> branch `claude/funny-hamilton-kdckvt`.
 > The demo was built from `FIRE-WALA-OS-APP-BLUEPRINT.md` (the main app blueprint).
 > **Purpose:** give this file to Claude in the **main app repo (`KRA-KPI-system`)** so it builds the same module there,
 > the same way **Project Quotation** is built.
-> The demo uses **dummy data only**. No real clients, rates, people or the registered logo are in it.
+> The demo uses **dummy data only**. No real clients, rates or people are in it. The flame mark of the logo was given by the founder.
 
 ---
 
@@ -28,7 +28,7 @@
 | Part | Status |
 |---|---|
 | Module shell: tabs + "+ New bill" button | ✅ Done |
-| Dashboard (period filter, KPIs, charts, attention list, Excel) | ✅ Done. **The founder approved it** ("bhut sahi aur acchi cheez"). |
+| Dashboard (period filter, KPIs, charts, attention list) | ✅ Done. **The founder approved it** ("bhut sahi aur acchi cheez"). Opens on **This week**. No Excel button here. |
 | Bill list (filters, chips, paging, phone cards) | ✅ Done |
 | Bill detail page | ✅ Done |
 | New bill form (the paper slip as a form) | ✅ UI done. **Save is not wired yet** (buttons are disabled). |
@@ -50,6 +50,10 @@
 4. **No login screen** in the demo, and **no other modules**: only Service → Refilling Tracker
    (all other modules already exist in the main app).
 5. Do not deploy the demo anywhere. Preview was shown as screenshots only.
+6. (4 Dec) The Dashboard opens on **This week** by default.
+7. (4 Dec) Tab 2 is renamed **"All Bills"** (was "Bill (Challan / Invoice)").
+8. (4 Dec) **Excel / download options live only in the Import / Export tab.** No Excel button on the Dashboard (or other tabs).
+9. (4 Dec) Use the company **flame mark** (orange + teal flame with teal swirl) as the logo. The demo has it at `public/brand/flame.png`.
 
 ---
 
@@ -66,7 +70,7 @@ The module follows the main app blueprint exactly. In short:
 - **List rules:** every filter lives in the URL, 50 rows per page, one `q=` search box, status chips with counts,
   "Mere" chip, active-filter chips with ✕, "Sab filter hatayein", result line with count + ₹ total,
   **gaps are visible** (light-red cells / red chips for missing data).
-- **Dashboard rules:** period presets in the URL → KPI row → CSS-only bar charts (no chart library) → attention list → Excel.
+- **Dashboard rules:** period presets in the URL → KPI row → CSS-only bar charts (no chart library) → attention list. (Founder rule for this module: Excel exports only in the Import / Export tab, not on the dashboard.)
   Every number is a link to the filtered list.
 - **Money is hidden** from people without the "see rates" right (on screen **and** in the Excel export).
 - Sensitive money screens show the **watermark** (viewer name + employee code).
@@ -87,7 +91,7 @@ the Project Quotation dashboard pieces (KpiCard, bars, period filter), `lib/menu
 │ Pickup → refilling → delivery → challan / invoice. Sab ek jagah,          │
 │ signature aur photo proof ke saath.                                       │
 ├ SectionTabs (underline) ──────────────────────────────────── [+ New bill] ┤
-│ Dashboard | Bill (Challan / Invoice) | Photos | T&C Library |             │
+│ Dashboard | All Bills | Photos | T&C Library |                            │
 │ Module access | Settings | Import / Export                                │
 └───────────────────────────────────────────────────────────────────────────┘
 ```
@@ -95,7 +99,7 @@ the Project Quotation dashboard pieces (KpiCard, bars, period filter), `lib/menu
 | # | Tab label (exact) | Route | Tab is active when |
 |---|---|---|---|
 | 1 | Dashboard | `/refilling` | exact path only |
-| 2 | Bill (Challan / Invoice) | `/refilling/bills` | `/refilling/bills` and sub-paths (`/new`, `/[id]`) |
+| 2 | All Bills | `/refilling/bills` | `/refilling/bills` and sub-paths (`/new`, `/[id]`) |
 | 3 | Photos | `/refilling/photos` | |
 | 4 | T&C Library | `/refilling/terms` | |
 | 5 | Module access | `/refilling/settings/access` | |
@@ -139,10 +143,11 @@ lib/refilling-actions.ts   (to build: server actions)
 
 Page order (house rule):
 
-1. **Period chips** (in the URL as `?period=`): This week · **This month** (default) · Last month · This FY · Last FY · Custom
-   (Custom shows two date inputs + Apply, as `?period=custom&from=&to=`). An **Excel** button sits on the right.
-   Below it, a small line: `This month: 01 Dec 2026 – 03 Dec 2026 · tulna: Last month (same days)`.
-   The previous period has the same length as the current one ("same days").
+1. **Period chips** (in the URL as `?period=`): **This week** (default, plain `/refilling`) · This month (`?period=month`) · Last month ·
+   This FY · Last FY · Custom (Custom shows two date inputs + Apply, as `?period=custom&from=&to=`).
+   **No Excel button on the Dashboard**: all download / export options are only in the Import / Export tab.
+   Below the chips, a small line: `This week: 30 Nov 2026 – 03 Dec 2026 · tulna: Last week`.
+   The week starts on Monday. The previous period has the same length as the current one.
 2. **KPI row**: 6 cards (2 per row on phone, 3 on tablet, 6 on wide screens). Each card = label · big value · sub line ·
    delta `↗ +12% vs pichla` (green if good, red if bad). **The whole card is a link.**
 
@@ -166,7 +171,6 @@ Page order (house rule):
 4. **Attention list ("Attention — kis par kaam karna hai")**: one row per issue, linking to the bill. Each row shows
    S. No. + client + a reason badge + a status badge. Reasons: *Payment overdue* (red, max 4), *Draft — send nahi hua* (max 3),
    *Delivery pending* (max 3), *Signature missing* (max 3), *Photo missing* (max 2).
-5. **Excel**: `/api/refilling/export/bills?from=&to=` for the shown period.
 
 In the main app: build it as **one server-side RPC** for the dashboard (house rule), not many queries.
 
@@ -174,7 +178,7 @@ In the main app: build it as **one server-side RPC** for the dashboard (house ru
 "⚠ N refilling bills ka payment overdue — follow-up karein →" (links to `?status=overdue`).
 In the main app, merge this with the existing "Overdue" banner logic.
 
-### 5.2 Bill (Challan / Invoice)
+### 5.2 All Bills (challan / invoice slips)
 
 #### New bill form (`/refilling/bills/new`): **must look like the paper slip**
 
@@ -403,7 +407,7 @@ refill_access         designation → level + ticks; person overrides table (sam
 - `lib/session.ts`: a fixed demo admin user (no login). Use the main app's `requireUser()` / `CurrentUser`.
 - `lib/refilling/data.ts`: dummy data from a seeded random generator (fixed "today" = 3 Dec 2026). Replace with DB queries.
 - `lib/menus.ts` / `components/app-nav.tsx` / `components/app-header.tsx` / `components/logo.tsx`: a cut-down shell with only
-  Service → Refilling Tracker and a placeholder flame logo. In the main app, add one menu item to the **Service** department in
+  Service → Refilling Tracker. The main app already has its own logo (`public/brand/logo.png`); keep that. In the main app, add one menu item to the **Service** department in
   `lib/menus.ts` (`key: "refilling"`, label "Refilling Tracker", icon `fire-extinguisher`, blurb "Pickup → refilling → delivery → challan / invoice")
   and a line in `lib/departments.ts`.
 - The demo's copies of `components/ui/*`, `section-tabs`, `filters`, `dashboard`, `display-menu`: use the main app's own.
@@ -451,11 +455,11 @@ stamp cost nothing. **Recommendation:** build 1 + the maker stamp first. Add 2 a
 > **"Refilling Tracker"** under the **Service** department at `/refilling`, built exactly like **Project Quotation**
 > (layout guard + SectionTabs + "+ New bill", loading.tsx per route, list/filter and dashboard house rules).
 >
-> - Tabs, in this order: Dashboard · Bill (Challan / Invoice) · Photos · T&C Library · Module access · Settings · Import / Export (section 4).
+> - Tabs, in this order: Dashboard · All Bills · Photos · T&C Library · Module access · Settings · Import / Export (section 4).
 > - The **New bill form must match the paper CHALLAN / INVOICE slip** field by field (section 5.2), including the 7 fixed
 >   extinguisher rows, Pickup and Delivery boxes, Reason, Condition, finger signature pads, Remarks and the Note.
-> - Build the Dashboard as specified in 5.1 (period filter in the URL, 6 KPI cards with "vs pichla", CSS-only bars, attention list, Excel),
->   with one RPC.
+> - Build the Dashboard as specified in 5.1 (opens on This week, period filter in the URL, 6 KPI cards with "vs pichla", CSS-only bars,
+>   attention list, no Excel button), with one RPC. All Excel downloads live only in the Import / Export tab.
 > - Create the Supabase tables in 6.2 with RLS, audit logging, a DB-generated S. No., and money hidden without the rates right.
 > - Add `refillRole` + ticks to `CurrentUser`, a "Module access" tab, Settings values in the DB, and the 3 import formats to `lib/import/formats.ts`.
 > - Reuse the app's existing components and helpers (section 3). Do not copy the demo's shell, session or dummy data (section 8).

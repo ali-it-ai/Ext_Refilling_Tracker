@@ -11,7 +11,7 @@ export function PeriodBar({ base, active, from, to }: { base: string; active: Pe
         {PERIODS.map((p) => (
           <Link
             key={p.key}
-            href={p.key === "month" ? base : `${base}?period=${p.key}`}
+            href={p.key === "week" ? base : `${base}?period=${p.key}`}
             scroll={false}
             className={cn(
               "inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-sm font-medium",

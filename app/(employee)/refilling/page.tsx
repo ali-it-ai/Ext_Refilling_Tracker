@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, Download } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { ChartCard, KpiCard, MonthColumns, PeriodBar, RankedBars, pctDelta } from "@/components/dashboard";
 import { Section } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
-import { LinkButton } from "@/components/ui/button";
 import { inr, istDate, num } from "@/lib/format";
 import { BILLS, BILL_STATUS, DEMO_TODAY, EXT_TYPES, billTotal, cylinders, signMissing } from "@/lib/refilling/data";
 import { inRange, resolvePeriod } from "@/lib/refilling/period";
@@ -85,12 +84,7 @@ export default async function RefillingDashboard({ searchParams }: { searchParam
 
   return (
     <>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <PeriodBar base="/refilling" active={key} from={sp.from} to={sp.to} />
-        <LinkButton href={`/api/refilling/export/bills?${range}`} variant="outline" size="sm" prefetch={false}>
-          <Download /> Excel
-        </LinkButton>
-      </div>
+      <PeriodBar base="/refilling" active={key} from={sp.from} to={sp.to} />
       <p className="mb-3 text-xs text-muted-foreground">
         {cur.label}: {istDate(cur.from)} – {istDate(new Date(cur.to.getTime() - 86_400_000))} · tulna: {prev.label}
       </p>

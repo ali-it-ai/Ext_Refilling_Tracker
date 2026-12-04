@@ -21,14 +21,14 @@ as a demo admin (`lib/session.ts`). In the main app, its own login and access ta
 - **Module `/refilling`** (Service department), tabs:
   | Tab | Route |
   |---|---|
-  | Dashboard | `/refilling` — period filter in URL, 6 KPI cards with "vs pichla", CSS-only charts, attention list, Excel |
-  | Bill (Challan / Invoice) | `/refilling/bills` — URL filters, status chips with counts, 50/page, "Sab filter hatayein"; `/bills/new` is the paper slip as a form (client, pickup, delivery, reason, condition, 7 extinguisher types, signatures, remarks); `/bills/[id]` |
+  | Dashboard | `/refilling` — opens on "This week"; period filter in URL, 6 KPI cards with "vs pichla", CSS-only charts, attention list |
+  | All Bills | `/refilling/bills` — URL filters, status chips with counts, 50/page, "Sab filter hatayein"; `/bills/new` is the paper slip as a form (client, pickup, delivery, reason, condition, 7 extinguisher types, signatures, remarks); `/bills/[id]` |
   | Photos | `/refilling/photos` |
   | T&C Library | `/refilling/terms` |
   | Module access | `/refilling/settings/access` |
   | Settings | `/refilling/settings` |
   | Import / Export | `/refilling/import-export` — "Download format (Excel)" + exports |
 - Demo data: `lib/refilling/data.ts` (later replaced by Supabase tables, same shapes).
-- Placeholder logo: `components/logo.tsx` + `public/brand/flame.svg`.
+- Logo: company flame mark `public/brand/flame.png` (+ name in text) in `components/logo.tsx`; app icon `app/icon.png`.
 
 Checks: `npm run typecheck`, `npm run lint`, `npm run build`.
