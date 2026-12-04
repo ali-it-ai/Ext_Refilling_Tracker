@@ -324,6 +324,21 @@ Photos, Status. Log every export in `export_log`.
 
 ---
 
+## 5.9 Update (5 Dec): CRUD and own rows
+
+- **All Bills**: each row has Edit (pencil → `/refilling/bills/[id]/edit`) and Delete (bin, confirm dialog). The bill
+  detail page has Edit and Delete. "+ New bill" is the Add.
+- **Edit bill** reuses the New bill form, pre-filled, with **Update bill**, Cancel and Delete.
+- **Extinguisher Type & Quantity**: the 7 slip rows stay fixed; **"+ Nayi row jodein"** adds a row where the user types
+  their own type, size and qty (deletable). The total includes it. Posted as `custom_type_*`, `custom_size_*`, `custom_qty_*`.
+- **Aur jaankari** box: free label + value rows ("+ Nayi row jodein") for anything not on the slip.
+- **T&C Library**: Add clause, Edit → Update, Delete (confirm).
+- **Photos**: "Add photo" button and a delete bin on each photo.
+- **Settings**: the Technicians list is an editable list (Add / Edit / Update / Delete).
+- **Module access**: Person overrides with Add override, Edit → Update, Delete.
+- Shared components: `components/crud.tsx`, `components/overrides-editor.tsx`, `components/refilling/terms-list.tsx`.
+  In the demo they only change local state or show a "Demo" toast.
+
 ## 6. Data model
 
 ### 6.1 Shapes used in the demo (`lib/refilling/data.ts`)

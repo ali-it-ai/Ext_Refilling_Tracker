@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Pencil } from "lucide-react";
+import { DeleteButton } from "@/components/crud";
 import { PageHeader } from "@/components/page";
+import { LinkButton } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { istDate } from "@/lib/format";
 import { STAGE, daysBetween, fmtCap, repairNeeded, stageOf, totalCylinders } from "@/lib/refill-record/data";
@@ -66,6 +69,12 @@ export default async function RecordDetail({ params }: { params: Promise<{ id: s
           </span>
         }
         description={`${x.receivedFrom} · ${totalCylinders(x)} cylinders · entry by ${x.createdBy}${turnaround !== null ? ` · ${turnaround} din me dispatch` : ""}`}
+        actions={
+          <div className="flex gap-2">
+            <LinkButton href={`${RECORD_BASE}/records/${x.id}/edit`} size="sm"><Pencil /> Edit</LinkButton>
+            <DeleteButton what={`Sr. No. ${x.srNo}`} />
+          </div>
+        }
       />
       <div className="flex flex-col gap-4">
         <div className="grid gap-4 lg:grid-cols-2">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EditableList } from "@/components/crud";
 import { ReadOnlyNote } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +14,6 @@ import {
   NEXT_SR,
   POWDER_UNITS,
   RECEIVED_CONDITIONS,
-  TECHS,
   WORKS,
 } from "@/lib/refill-record/data";
 import { requireUser } from "@/lib/session";
@@ -28,7 +28,6 @@ const LISTS: [string, readonly string[], string][] = [
   ["Final condition", FINAL_CONDITIONS, "Service ke baad"],
   ["Condition during handover", HANDOVER_CONDITIONS, "“Other” par text box khulta hai"],
   ["Delivery status", DELIVERY_STATUSES, ""],
-  ["Technicians", TECHS, "Brought by / Technician dropdown me"],
 ];
 
 export default async function RecordSettingsPage() {
@@ -65,13 +64,11 @@ export default async function RecordSettingsPage() {
       <Card className="lg:col-span-2">
         <CardHeader>
           <CardTitle>Dropdown lists</CardTitle>
-          <CardDescription>Comma se alag karke likhiye. Naya option jodne par purane records nahi badlenge.</CardDescription>
+          <CardDescription>Har list me option Add, Edit (Update) ya Delete kar sakte hain. Purane records nahi badlenge. Naam (Brought by, Technician) form me khud likhe jaate hain.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          {LISTS.map(([label, values, hint]) => (
-            <Field key={label} label={label} hint={hint || undefined}>
-              <Input defaultValue={values.join(", ")} disabled={off} />
-            </Field>
+        <CardContent className="grid gap-5 sm:grid-cols-2">
+          {LISTS.map(([label, values]) => (
+            <EditableList key={label} label={label} items={values} disabled={off} />
           ))}
         </CardContent>
       </Card>

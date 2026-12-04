@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OverridesEditor } from "@/components/overrides-editor";
 import { ReadOnlyNote } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,7 +69,7 @@ export default async function AccessPage() {
           <CardDescription>Exception — kisi ek vyakti ko designation se alag access.</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Koi override nahi hai.</p>
+          <OverridesEditor levels={LEVELS} disabled={!canEdit} initial={[{ person: "Amit Sahu", level: "entry", reason: "Site par bill banata hai" }]} />
         </CardContent>
       </Card>
     </div>

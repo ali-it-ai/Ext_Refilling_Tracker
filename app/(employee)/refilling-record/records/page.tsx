@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SlidersHorizontal } from "lucide-react";
+import { RowActions } from "@/components/crud";
 import { ActiveFilters, Chip, Pager, SearchForm } from "@/components/filters";
 import { EmptyState } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
@@ -137,6 +138,7 @@ export default async function AllRecordsPage({ searchParams }: { searchParams: P
                   <th>Final</th>
                   <th>Dispatch / handover</th>
                   <th>Status</th>
+                  <th className="w-10 !px-0"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -193,6 +195,9 @@ export default async function AllRecordsPage({ searchParams }: { searchParams: P
                       <td>
                         <Badge tone={x.deliveryStatus === "Delivered" ? "green" : "yellow"}>{x.deliveryStatus}</Badge>
                         {st !== "delivered" && <div className="mt-1 text-xs text-muted-foreground">{STAGE[st].label}</div>}
+                      </td>
+                      <td className="!px-0">
+                        <RowActions editHref={`${RECORD_BASE}/records/${x.id}/edit`} what={`Sr. No. ${x.srNo}`} />
                       </td>
                     </tr>
                   );

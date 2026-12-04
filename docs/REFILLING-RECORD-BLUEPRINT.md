@@ -17,7 +17,7 @@ about money and signatures; the record is about the work done on **each cylinder
 
 | Done (UI, dummy data) | Not done |
 | --- | --- |
-| All 6 tabs, the register form, filters, the detail page, the Excel export endpoint, import format | Saving (the Save button is disabled), DB tables, RLS, real access checks, real import |
+| All 6 tabs, the register form, edit page, Add / Edit / Update / Delete buttons, filters, the detail page, the Excel export endpoint, import format | Saving to a DB (Add / Update / Delete only show a demo message), DB tables, RLS, real access checks, real import |
 
 ## 3. Tabs (in this order)
 
@@ -39,15 +39,15 @@ Header line: "Naya register entry" with the next **Sr. No.** (auto, shown in red
 | 1 Receipt | 1 | Date of receipt | date, default today |
 | | 2 | Received From | text with a client list (datalist) |
 | | 3 | Contact Person | text |
-| 2 Cylinders received | 4 | Type of cylinder | select: ABC, CO2, DCP, BC, Water, Foam, Modular |
+| 2 Cylinders received | 4 | Type of cylinder | select: ABC, CO2, DCP, BC, Water, Foam, Modular, plus "+ Naya type (khud likhein)" which turns it into a text box |
 | | 4.1 | Capacity + unit | number + select (kg / litre) |
 | | 4.2 | Number (NOS) | number |
 | | 5 | Condition received | select: Ok / Damaged / Leaking (red text when not Ok) |
-| | | | One line per type; "+ Aur type jodein" adds a line; bin icon removes it; live **Total cylinders: N NOS** |
-| 3 Cylinder brought by | 6 | Brought by | pills: Our team / By client. "Our team" shows a select of staff names |
+| | | | One row per type; **"+ Nayi row jodein"** adds a row; bin icon deletes it; live **Total cylinders: N NOS** |
+| 3 Cylinder brought by | 6 | Brought by | pills: Our team / By client. "Our team" shows a **free text** box for the person's name (no dropdown) |
 | 4 Refilling / service | 7 | Refilling Date | date |
 | | 8 | Total powder used | number + unit (kg / g / litre) |
-| | 11 | Name of technician | select |
+| | 11 | Name of technician | **free text** (no dropdown) |
 | | 9 | Accessories used | **per cylinder**, multi-select pills: Gauge, Hose, Valve, Ring, Belt |
 | | 10 | Work performed | **per cylinder**, multi-select pills: Cleaning, Painting, Valve replace, Leak test, Refilling |
 | | 12 | Final condition | **per cylinder** select: Ok / Repair needed (red when Repair needed) |
@@ -61,12 +61,31 @@ a **Shortcut — sab N cylinders par ek saath lagao** row applies accessories or
 at once. Below it there is one row per cylinder (#1, #2 …) with its own Accessories, Work and Final condition, so
 one cylinder can have several of each. The number of cylinder rows is capped at 50 per line.
 
+Each line card also has **"+ Naya accessory"** and **"+ Naya work"** to add the user's own option for that line.
+
+**Box 6 "Aur jaankari"**: free rows (label + value) with "+ Nayi row jodein" and delete, for anything else
+(seal no., batch no., remark …). Posted as `extra_label[]` / `extra_value[]`.
+
+Buttons: new entry → **Add record**; edit mode (`/records/[id]/edit`, same form pre-filled) → **Update record**,
+Cancel, **Delete** (confirm dialog).
+
 Boxes 4 and 5 can be left empty on day one; the same record is filled in later as the work moves on.
 
 Field names posted by the form: `receipt_date, received_from, contact_person, l{i}_type, l{i}_capacity, l{i}_unit,
 l{i}_nos, l{i}_condition, brought_by, brought_by_name, refilling_date, powder_qty, powder_unit, technician,
 l{i}_c{j}_acc[], l{i}_c{j}_work[], l{i}_c{j}_final, dispatch_date, client_rep, handover_condition, handover_other,
 delivery_status`.
+
+## 4b. CRUD everywhere
+
+| Where | Add | Edit / Update | Delete |
+| --- | --- | --- | --- |
+| Records | "Add record" button next to the tabs + Record Entry | pencil in each table row and Edit on the detail page → `/records/[id]/edit` | bin in each row, Delete on detail and edit pages (confirm dialog) |
+| Settings → Dropdown lists | input + Add under each list | pencil → inline input → Update | bin (confirm) |
+| Module access → Person overrides | "Add override" (name, access, reason) | pencil → Update | bin (confirm) |
+
+Shared components: `components/crud.tsx` (DeleteButton, ConfirmDialog, RowActions, EditableList, ExtraRows, AddOption,
+useToast) and `components/overrides-editor.tsx`. In the demo they change local state only or show a toast.
 
 ## 5. All Records (list)
 
@@ -102,7 +121,7 @@ Period bar like the Tracker (This week default · This month · Last month · Th
 - **Module access**: a table of designations with People count, Access level (None / View / Entry / Manager) and ticks
   for *Edit after delivery* and *Export Excel*, plus person overrides. Only a Manager can change it.
 - **Settings** (only a Manager can change): register numbering (next Sr. No.; reset to 1 on 1 April or keep going),
-  units (capacity, powder, number), dropdown lists (types, accessories, work, technicians, conditions, statuses),
+  units (capacity, powder, number), dropdown lists with Add / Edit / Delete (types, accessories, work, conditions, statuses; names are typed, so no technician list),
   alerts (delivery pending after N days, refilling target N days after receipt), and rules checked on save:
   Refilling Date needs Technician and Powder used; every cylinder needs a Final condition before dispatch; warn when
   a "Repair needed" cylinder is dispatched; Delivered needs a Client Representative.

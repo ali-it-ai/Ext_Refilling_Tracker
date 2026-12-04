@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Camera, MapPin, MapPinOff } from "lucide-react";
+import { Camera, MapPin, MapPinOff, Plus } from "lucide-react";
+import { DeleteButton } from "@/components/crud";
 import { ActiveFilters, Chip, SearchForm } from "@/components/filters";
 import { EmptyState } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { istDateTime, num } from "@/lib/format";
 import { BILLS, PHOTOS, PHOTO_STAGE, type PhotoStage } from "@/lib/refilling/data";
 import { flat, hrefWith } from "@/lib/url";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Photos · Refilling" };
 
@@ -31,9 +34,15 @@ export default async function PhotosPage({ searchParams }: { searchParams: Promi
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <SearchForm base={BASE} params={p} placeholder="S. No., client, technician…" />
-        <Link href="/refilling/bills?photos=missing" className="text-sm font-semibold text-danger hover:underline">
-          {noPhotoBills} bills me photo missing →
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link href="/refilling/bills?photos=missing" className="text-sm font-semibold text-danger hover:underline">
+            {noPhotoBills} bills me photo missing →
+          </Link>
+          <label className={cn(buttonVariants({ size: "sm" }), "cursor-pointer")}>
+            <Plus /> Add photo
+            <input type="file" accept="image/*" capture="environment" multiple className="sr-only" />
+          </label>
+        </div>
       </div>
       <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
         <Chip href={hrefWith(BASE, p, { stage: undefined })} active={!p.stage} label="All" count={counts.all} />
@@ -60,8 +69,11 @@ export default async function PhotosPage({ searchParams }: { searchParams: Promi
               </div>
               <div className="flex flex-col gap-1 p-3 text-sm">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="truncate font-semibold">S. No. {ph.sNo}</span>
-                  {ph.gps ? <MapPin className="size-3.5 shrink-0 text-success" aria-label="GPS ok" /> : <MapPinOff className="size-3.5 shrink-0 text-danger" aria-label="GPS missing" />}
+                  <span className="flex min-w-0 items-center gap-1">
+                    <span className="truncate font-semibold">S. No. {ph.sNo}</span>
+                    {ph.gps ? <MapPin className="size-3.5 shrink-0 text-success" aria-label="GPS ok" /> : <MapPinOff className="size-3.5 shrink-0 text-danger" aria-label="GPS missing" />}
+                  </span>
+                  <DeleteButton what={`Photo (S. No. ${ph.sNo})`} iconOnly className="-mr-1.5 size-7" />
                 </div>
                 <span className="truncate text-xs text-muted-foreground">{ph.customer}</span>
                 <Badge tone={STAGE_TONE[ph.stage]} className="self-start">{PHOTO_STAGE[ph.stage]}</Badge>

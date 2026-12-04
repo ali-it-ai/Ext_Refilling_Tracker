@@ -50,3 +50,18 @@ export function fyLabel(d: Date = new Date()) {
   const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
   return `FY ${y}-${String((y + 1) % 100).padStart(2, "0")}`;
 }
+
+/** ISO date/time → YYYY-MM-DD (IST) for <input type="date"> */
+export function dateInput(d: string | Date | null | undefined) {
+  if (!d) return "";
+  return new Date(d).toLocaleDateString("en-CA", { timeZone: IST });
+}
+
+/** "10:30 am" → "10:30" for <input type="time"> */
+export function timeInput(t: string | null | undefined) {
+  const m = t?.trim().match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/i);
+  if (!m) return "";
+  let h = Number(m[1]);
+  if (m[3]) h = (h % 12) + (m[3].toLowerCase() === "pm" ? 12 : 0);
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
+}

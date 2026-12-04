@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Camera, Check, Printer, X } from "lucide-react";
+import { Camera, Check, Pencil, Printer, X } from "lucide-react";
+import { DeleteButton } from "@/components/crud";
 import { PageHeader } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
 import { Button, LinkButton } from "@/components/ui/button";
@@ -81,6 +82,8 @@ export default async function BillDetail({ params }: { params: Promise<{ id: str
         description={`Challan / Invoice · ${istDate(b.date)} · entry by ${b.createdBy}`}
         actions={
           <>
+            <LinkButton href={`/refilling/bills/${b.id}/edit`} size="sm"><Pencil /> Edit</LinkButton>
+            <DeleteButton what={`S. No. ${b.sNo}`} />
             <Button variant="outline" size="sm" disabled><Printer /> Print / PDF</Button>
             <LinkButton href={`/refilling/photos?q=${b.sNo}`} variant="outline" size="sm"><Camera /> Photos ({b.photos})</LinkButton>
           </>

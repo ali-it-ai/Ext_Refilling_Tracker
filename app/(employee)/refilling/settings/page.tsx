@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EditableList } from "@/components/crud";
 import { ReadOnlyNote } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +22,9 @@ export default async function SettingsPage() {
         <CardContent className="grid gap-4 sm:grid-cols-2">
           <Field label="Next S. No."><Input type="number" defaultValue={NEXT_SNO} disabled={off} /></Field>
           <Field label="Reset every FY?"><Select defaultValue="no" disabled={off}><option value="no">No — chalta rahe</option><option value="yes">Yes — 1 April se 1</option></Select></Field>
-          <Field label="Technicians list" hint="Pickup By / Delivered By me yahi naam aayenge" className="sm:col-span-2"><Input defaultValue={TECHS.join(", ")} disabled={off} /></Field>
+          <div className="sm:col-span-2">
+            <EditableList label="Technicians list (Pickup By / Delivered By)" items={TECHS} disabled={off} placeholder="Technician ka naam" />
+          </div>
         </CardContent>
       </Card>
       <Card>

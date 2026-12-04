@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RowActions } from "@/components/crud";
 import { ActiveFilters, Chip, Pager, SearchForm } from "@/components/filters";
 import { EmptyState } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
@@ -88,6 +89,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                   {money && <th className="num">Amount</th>}
                   <th>Sign</th>
                   <th>Status</th>
+                  <th className="w-10 !px-0"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -125,6 +127,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                     {money && <td className="num">{inr(billTotal(b))}</td>}
                     <td className={cn(signMissing(b) && "gap")}>{signMissing(b) ? "missing" : "✓"}</td>
                     <td><Badge tone={BILL_STATUS[b.status].tone}>{BILL_STATUS[b.status].label}</Badge></td>
+                    <td className="!px-0"><RowActions editHref={`/refilling/bills/${b.id}/edit`} what={`S. No. ${b.sNo}`} /></td>
                   </tr>
                 ))}
               </tbody>
