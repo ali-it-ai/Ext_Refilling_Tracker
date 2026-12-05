@@ -4,7 +4,7 @@ import { BILLS, BILL_STATUS, EXT_TYPES, billTotal, cylinders } from "@/lib/refil
 
 export async function GET(req: Request) {
   const user = await getUser();
-  if (user.refillRole === "none") return new Response("No access", { status: 403 });
+  if (!user || user.refillRole === "none") return new Response("No access", { status: 403 });
   const sp = new URL(req.url).searchParams;
   const from = sp.get("from") ?? "";
   const to = sp.get("to") ?? "9999";

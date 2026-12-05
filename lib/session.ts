@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 /**
- * Demo user — there is no login in this demo.
- * A demo-only cookie picks whose eyes you see the app through (Admin / Service Manager / Pickup boy).
+ * Demo login: fixed demo IDs below (no real accounts, no real passwords) — the cookie remembers who logged in.
  * When this module moves into the main app, its own CurrentUser / requireUser()
  * (Supabase Auth + RLS) takes over and these flags come from Module access.
  */
@@ -29,6 +29,17 @@ const USERS: Record<Persona, CurrentUser> = {
   pickup: { persona: "pickup", name: "Ravi Kumar", code: "TFW-031", designation: "Pickup / Delivery boy", isAdmin: false, refillRole: "none", recordRole: "field", seeRates: false },
 };
 
+/** Demo IDs — shown on the login page. NOT real credentials; replaced by Supabase Auth in the main app. */
+export const DEMO_LOGINS: { persona: Persona; id: string; password: string }[] = [
+  { persona: "admin", id: "admin", password: "admin@123" },
+  { persona: "manager", id: "manager", password: "manager@123" },
+  { persona: "pickup", id: "ravi", password: "ravi@123" },
+];
+
+export function userOf(p: Persona) {
+  return USERS[p];
+}
+
 export const PERSONA_LABEL: Record<Persona, string> = { admin: "Admin", manager: "Service Manager", pickup: "Pickup boy" };
 
 /** Where each person lands after opening the app */
@@ -38,11 +49,14 @@ export function homeOf(u: CurrentUser) {
   return "/refilling";
 }
 
-export async function getUser(): Promise<CurrentUser> {
+export async function getUser(): Promise<CurrentUser | null> {
   const v = (await cookies()).get(PERSONA_COOKIE)?.value as Persona | undefined;
-  return USERS[v && PERSONAS.includes(v) ? v : "admin"];
+  return v && PERSONAS.includes(v) ? USERS[v] : null;
 }
 
+/** Not logged in → login page */
 export async function requireUser(): Promise<CurrentUser> {
-  return getUser();
+  const u = await getUser();
+  if (!u) redirect("/login");
+  return u;
 }

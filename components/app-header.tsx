@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Bell, Search } from "lucide-react";
+import { Bell, LogOut, Search } from "lucide-react";
+import { logout } from "@/app/login/actions";
 import { DisplayMenu } from "@/components/display-menu";
 import { LangSwitch } from "@/components/lang-switch";
 import { Logo } from "@/components/logo";
@@ -48,6 +49,11 @@ export function AppHeader({ user, display, lang, home, tracker }: { user: Curren
               <span className="block font-semibold">{user.name}</span>
               <span className="block text-xs text-muted-foreground">{user.designation}</span>
             </span>
+            <form action={logout}>
+              <button type="submit" className="flex h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Logout">
+                <LogOut className="size-4" /> <span className="hidden sm:inline">Logout</span>
+              </button>
+            </form>
           </div>
         </div>
       </div>
