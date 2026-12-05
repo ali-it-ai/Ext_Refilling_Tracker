@@ -16,6 +16,8 @@ export const WORKS = ["Cleaning", "Painting", "Valve replace", "Leak test", "Ref
 export const FINAL_CONDITIONS = ["Ok", "Repair needed"] as const;
 export const HANDOVER_CONDITIONS = ["Ok", "Good", "Other"] as const;
 export const DELIVERY_STATUSES = ["Delivered", "Pending"] as const;
+/** Brand suggestions — the field is free text, these only show as suggestions */
+export const BRANDS = ["FireGuard", "SafeLine", "FlameStop", "AquaShield", "Client ka brand"] as const;
 
 export type CapUnit = (typeof CAP_UNITS)[number];
 export type PowderUnit = (typeof POWDER_UNITS)[number];
@@ -29,36 +31,69 @@ export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
 /** Service done on ONE cylinder (accessories and work can be many) */
 export type CylinderService = { accessories: Accessory[]; work: Work[]; final: FinalCondition };
 
-/** One type of cylinder received (4, 4.1, 4.2, 5) + per-cylinder service (9, 10, 12) */
+/**
+ * One type of cylinder in the job.
+ * Sales fills type/brand/capacity/nos/condition (requirement) → pickup person ticks `picked` →
+ * service manager fills `cylinders` (one per picked cylinder) → delivery person ticks `handed`.
+ */
 export type RecordLine = {
   type: ExtType;
+  brand: string;
   capacity: number;
   unit: CapUnit;
-  nos: number;
-  condition: ReceivedCondition;
-  cylinders: CylinderService[];
+  nos: number; // required (from Sales)
+  condition: ReceivedCondition; // as told by the client / Sales
+  picked: number; // ticked by the pickup person
+  handed: number; // ticked by the delivery person
+  cylinders: CylinderService[]; // service — one per picked cylinder
 };
 
 export type RefillRecord = {
   id: string;
   srNo: number;
-  receiptDate: string; // 1
-  receivedFrom: string; // 2
-  contactPerson: string; // 3
-  lines: RecordLine[]; // 4, 5
-  broughtBy: { by: "team" | "client"; name: string | null }; // 6
-  refillingDate: string | null; // 7
-  powderUsed: { qty: number; unit: PowderUnit } | null; // 8
-  technician: string | null; // 11
-  dispatchDate: string | null; // 13
-  clientRep: string | null; // 14
-  handoverCondition: HandoverCondition | null; // 15
+  // ── 1. PICKUP — requirement (Sales) ──
+  reqDate: string;
+  salesBy: string;
+  receivedFrom: string; // client name
+  address: string;
+  phone: string;
+  contactPerson: string;
+  broughtBy: { by: "team" | "client"; name: string | null }; // who will pick up
+  salesNote: string | null;
+  lines: RecordLine[];
+  // ── 1. PICKUP — checklist (pickup person) ──
+  receiptDate: string | null; // null = pickup not done yet
+  pickupRemark: string | null;
+  // ── 2. SERVICE (service manager) ──
+  refillingDate: string | null;
+  powderUsed: { qty: number; unit: PowderUnit } | null;
+  technician: string | null;
+  // ── 3. DELIVERY — dispatch (service manager) ──
+  dispatchDate: string | null;
+  clientRep: string | null;
+  deliveryBy: string | null;
+  vehicle: string | null;
+  dispatchNote: string | null;
+  // ── 3. DELIVERY — checklist (delivery person) ──
+  deliveryCheckedAt: string | null;
+  handoverCondition: HandoverCondition | null;
   handoverOther: string | null;
-  deliveryStatus: DeliveryStatus; // 16
+  // ── 3. DELIVERY — status (service manager) ──
+  deliveryStatus: DeliveryStatus;
   createdBy: string;
 };
 
-export type AccessRow = { designation: string; people: number; level: "none" | "view" | "entry" | "manager"; editAfterDelivery: boolean; export: boolean };
+/** What each designation can do in the 3 parts */
+export type AccessRow = {
+  designation: string;
+  people: number;
+  requirement: boolean; // Pickup: add / edit Sales requirement
+  pickupTick: boolean; // Pickup: tick checklist (phone)
+  service: boolean; // Service: edit everything
+  dispatch: boolean; // Delivery: dispatch entry + delivery status
+  deliveryTick: boolean; // Delivery: tick checklist (phone)
+  export: boolean;
+};
 
 // ── deterministic pseudo-random ──
 function rng(seed: number) {
@@ -98,9 +133,12 @@ const DAY = 86_400_000;
 const daysAgo = (n: number) => new Date(DEMO_TODAY.getTime() - n * DAY).toISOString();
 const START_SR = 1;
 
-export const RECORDS: RefillRecord[] = Array.from({ length: 96 }, (): RefillRecord => {
+const AREAS = ["Sector 12, Demo Nagar", "Industrial Area Phase 2", "MG Road, Sample City", "Station Road", "Ring Road, Block C", "Civil Lines"];
+
+export const RECORDS: RefillRecord[] = Array.from({ length: 96 }, (_, i): RefillRecord => {
   const [receivedFrom, contactPerson] = pick(CLIENTS);
-  const age = Math.floor(Math.pow(r(), 1.5) * 200);
+  const age = i < 5 ? 0 : Math.floor(Math.pow(r(), 1.5) * 200);
+  const picked = i >= 5;
   const used = new Set<ExtType>();
   const lines: RecordLine[] = [];
   for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) {
@@ -110,13 +148,17 @@ export const RECORDS: RefillRecord[] = Array.from({ length: 96 }, (): RefillReco
     const [capacity, unit] = pick(CAPS[type]);
     const nos = 1 + Math.floor(r() * 6);
     const condition: ReceivedCondition = r() < 0.75 ? "Ok" : r() < 0.6 ? "Damaged" : "Leaking";
+    const got = !picked ? 0 : r() < 0.08 ? nos - 1 : nos;
     lines.push({
       type,
+      brand: pick(BRANDS.slice(0, 4)),
       capacity,
       unit,
       nos,
       condition,
-      cylinders: Array.from({ length: nos }, () => ({
+      picked: got,
+      handed: 0,
+      cylinders: Array.from({ length: got }, () => ({
         accessories: subset(ACCESSORIES, condition === "Ok" ? 0.12 : 0.4),
         work: ["Cleaning", ...subset(["Painting", "Valve replace", "Leak test"] as Work[], 0.35), "Refilling"] as Work[],
         final: r() < (condition === "Ok" ? 0.04 : 0.3) ? "Repair needed" : "Ok",
@@ -124,67 +166,86 @@ export const RECORDS: RefillRecord[] = Array.from({ length: 96 }, (): RefillReco
     });
   }
   lines.sort((a, b) => EXT_TYPES.indexOf(a.type) - EXT_TYPES.indexOf(b.type));
-  const refilled = age >= 2 || r() < 0.3;
-  const dispatched = refilled && (age >= 5 || r() < 0.35);
-  const delivered = dispatched && (age >= 6 || r() < 0.5);
-  const powderKg = lines.filter((l) => POWDER_TYPES.includes(l.type)).reduce((s, l) => s + l.capacity * l.nos, 0);
+  const refilled = picked && (age >= 2 || r() < 0.3);
+  const dispatched = refilled && (age >= 4 || r() < 0.35);
+  const delivered = dispatched && (age >= 9 || r() < 0.25);
+  const checked = delivered || (dispatched && r() < 0.4);
+  if (checked) for (const l of lines) l.handed = l.picked;
+  const powderKg = lines.filter((l) => POWDER_TYPES.includes(l.type)).reduce((s, l) => s + l.capacity * l.picked, 0);
   const team = r() < 0.7;
+  const sales = pick(["Pooja Sharma", "Rahul Mehra", "Demo Admin"]);
   return {
     id: "",
     srNo: 0,
-    receiptDate: daysAgo(age),
+    reqDate: daysAgo(age + (picked ? Math.floor(r() * 3) : 0)),
+    salesBy: sales,
     receivedFrom,
+    address: pick(AREAS),
+    phone: `98${String(10000000 + Math.floor(r() * 89999999))}`,
     contactPerson,
-    lines,
     broughtBy: { by: team ? "team" : "client", name: team ? pick(TECHS) : null },
+    salesNote: r() < 0.3 ? pick(["Gate pass security se lena", "Sirf 11 se 5 ke beech", "Purane tags bhi wapas lana"]) : null,
+    lines,
+    receiptDate: picked ? daysAgo(age) : null,
+    pickupRemark: picked && lines.some((l) => l.picked < l.nos) ? "Ek cylinder client ke paas nahi mila" : null,
     refillingDate: refilled ? daysAgo(Math.max(0, age - 1 - Math.floor(r() * 2))) : null,
     powderUsed: refilled && powderKg > 0 ? { qty: Math.round(powderKg * 10) / 10, unit: "kg" } : null,
     technician: refilled ? pick(TECHS) : null,
     dispatchDate: dispatched ? daysAgo(Math.max(0, age - 3 - Math.floor(r() * 2))) : null,
-    clientRep: delivered ? (r() < 0.7 ? contactPerson : pick(["Security guard", "Store in-charge", "Admin office"])) : null,
-    handoverCondition: delivered ? (r() < 0.6 ? "Ok" : r() < 0.85 ? "Good" : "Other") : null,
+    clientRep: dispatched ? (r() < 0.7 ? contactPerson : pick(["Security guard", "Store in-charge", "Admin office"])) : null,
+    deliveryBy: dispatched ? pick(TECHS) : null,
+    vehicle: dispatched ? pick(["Tempo DL-1L-0000", "Bike", "Van DL-2C-0000"]) : null,
+    dispatchNote: null,
+    deliveryCheckedAt: checked ? daysAgo(Math.max(0, age - 4)) : null,
+    handoverCondition: checked ? (r() < 0.6 ? "Ok" : r() < 0.85 ? "Good" : "Other") : null,
     handoverOther: null,
     deliveryStatus: delivered ? "Delivered" : "Pending",
-    createdBy: pick(["Ravi Kumar", "Pooja Sharma", "Demo Admin"]),
+    createdBy: sales,
   };
 })
   .map((x) => (x.handoverCondition === "Other" ? { ...x, handoverOther: "Seal tag missing" } : x))
-  .sort((a, b) => a.receiptDate.localeCompare(b.receiptDate))
+  .sort((a, b) => a.reqDate.localeCompare(b.reqDate))
   .map((x, i) => ({ ...x, srNo: START_SR + i, id: String(START_SR + i) }))
   .sort((a, b) => b.srNo - a.srNo);
 
 export const NEXT_SR = START_SR + RECORDS.length;
 
 export const ACCESS: AccessRow[] = [
-  { designation: "Admin", people: 1, level: "manager", editAfterDelivery: true, export: true },
-  { designation: "Service manager", people: 2, level: "manager", editAfterDelivery: true, export: true },
-  { designation: "Store keeper", people: 1, level: "entry", editAfterDelivery: false, export: true },
-  { designation: "Service technician", people: 6, level: "entry", editAfterDelivery: false, export: false },
-  { designation: "Accounts executive", people: 2, level: "view", editAfterDelivery: false, export: true },
-  { designation: "Sales executive", people: 4, level: "view", editAfterDelivery: false, export: false },
-  { designation: "Site crew", people: 14, level: "none", editAfterDelivery: false, export: false },
+  { designation: "Admin", people: 1, requirement: true, pickupTick: true, service: true, dispatch: true, deliveryTick: true, export: true },
+  { designation: "Service manager", people: 2, requirement: false, pickupTick: false, service: true, dispatch: true, deliveryTick: false, export: true },
+  { designation: "Sales executive", people: 4, requirement: true, pickupTick: false, service: false, dispatch: false, deliveryTick: false, export: false },
+  { designation: "Pickup / delivery staff", people: 6, requirement: false, pickupTick: true, service: false, dispatch: false, deliveryTick: true, export: false },
+  { designation: "Service technician", people: 6, requirement: false, pickupTick: false, service: false, dispatch: false, deliveryTick: false, export: false },
+  { designation: "Accounts executive", people: 2, requirement: false, pickupTick: false, service: false, dispatch: false, deliveryTick: false, export: true },
 ];
 
 // ── helpers ──
-export const totalCylinders = (x: RefillRecord) => x.lines.reduce((s, l) => s + l.nos, 0);
+/** cylinders actually with us (picked); before pickup = required */
+export const totalCylinders = (x: RefillRecord) => x.lines.reduce((s, l) => s + (x.receiptDate ? l.picked : l.nos), 0);
+export const requiredCylinders = (x: RefillRecord) => x.lines.reduce((s, l) => s + l.nos, 0);
+export const shortPicked = (x: RefillRecord) => (x.receiptDate ? x.lines.reduce((s, l) => s + Math.max(0, l.nos - l.picked), 0) : 0);
+export const notHanded = (x: RefillRecord) => (x.deliveryCheckedAt ? x.lines.reduce((s, l) => s + Math.max(0, l.picked - l.handed), 0) : 0);
 export const allCylinders = (x: RefillRecord) => x.lines.flatMap((l) => l.cylinders);
 export const repairNeeded = (x: RefillRecord) => allCylinders(x).filter((c) => c.final === "Repair needed").length;
 export const badReceived = (x: RefillRecord) => x.lines.filter((l) => l.condition !== "Ok").reduce((s, l) => s + l.nos, 0);
 export const fmtCap = (l: { capacity: number; unit: CapUnit }) => `${l.capacity} ${l.unit === "kg" ? "kg" : "L"}`;
 export const lineLabel = (l: RecordLine) => `${l.type} ${fmtCap(l)} × ${l.nos}`;
 
-export type Stage = "received" | "refilled" | "dispatched" | "delivered";
-export const STAGE: Record<Stage, { label: string; tone: "neutral" | "yellow" | "blue" | "green" }> = {
-  received: { label: "Received", tone: "neutral" },
-  refilled: { label: "Refilled", tone: "yellow" },
-  dispatched: { label: "Dispatched", tone: "blue" },
+export type Stage = "requirement" | "picked" | "serviced" | "dispatched" | "delivered";
+export const STAGES: Stage[] = ["requirement", "picked", "serviced", "dispatched", "delivered"];
+export const STAGE: Record<Stage, { label: string; tone: "neutral" | "yellow" | "blue" | "green" | "red" }> = {
+  requirement: { label: "Pickup pending", tone: "red" },
+  picked: { label: "Service pending", tone: "yellow" },
+  serviced: { label: "Dispatch pending", tone: "blue" },
+  dispatched: { label: "Out for delivery", tone: "blue" },
   delivered: { label: "Delivered", tone: "green" },
 };
 export function stageOf(x: RefillRecord): Stage {
   if (x.deliveryStatus === "Delivered") return "delivered";
   if (x.dispatchDate) return "dispatched";
-  if (x.refillingDate) return "refilled";
-  return "received";
+  if (x.refillingDate) return "serviced";
+  if (x.receiptDate) return "picked";
+  return "requirement";
 }
 
 export function daysBetween(a: string, b: string | Date) {

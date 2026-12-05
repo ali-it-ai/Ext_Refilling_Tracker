@@ -3,7 +3,7 @@ import { OverridesEditor } from "@/components/overrides-editor";
 import { ReadOnlyNote } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox, Select } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/input";
 import { ACCESS } from "@/lib/refill-record/data";
 import { requireUser } from "@/lib/session";
 
@@ -11,10 +11,19 @@ export const metadata: Metadata = { title: "Module access · Refilling Record" }
 
 const LEVELS = [
   { v: "none", l: "None — menu nahi dikhega" },
-  { v: "view", l: "View — sirf records dekh sakte hain" },
-  { v: "entry", l: "Entry — record bana / update kar sakte hain" },
-  { v: "manager", l: "Manager — sab kuch + settings" },
+  { v: "sales", l: "Sales — requirement add / edit" },
+  { v: "field", l: "Pickup / delivery — sirf tick" },
+  { v: "manager", l: "Service manager — service, dispatch, status" },
 ];
+
+const COLS = [
+  ["requirement", "Requirement", "1 · Pickup — Sales"],
+  ["pickupTick", "Pickup tick", "1 · Pickup — phone"],
+  ["service", "Service edit", "2 · Service"],
+  ["dispatch", "Dispatch + status", "3 · Delivery — manager"],
+  ["deliveryTick", "Delivery tick", "3 · Delivery — phone"],
+  ["export", "Export Excel", ""],
+] as const;
 
 export default async function RecordAccessPage() {
   const user = await requireUser();
@@ -24,7 +33,10 @@ export default async function RecordAccessPage() {
       <Card>
         <CardHeader>
           <CardTitle>Designation-wise access</CardTitle>
-          <CardDescription>Rule designation par lagta hai; us designation ke sab log inherit karte hain. Person-level override alag se dikhega.</CardDescription>
+          <CardDescription>
+            Teen hisson ke hisaab se: Sales requirement banata hai, pickup / delivery staff sirf tick karte hain, service manager service, dispatch aur delivery status sambhalta hai.
+            Person-level override neeche.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
@@ -33,9 +45,12 @@ export default async function RecordAccessPage() {
                 <tr>
                   <th>Designation</th>
                   <th className="num">People</th>
-                  <th>Access level</th>
-                  <th>Edit after delivery</th>
-                  <th>Export Excel</th>
+                  {COLS.map(([k, label, part]) => (
+                    <th key={k} className="text-center">
+                      {label}
+                      {part && <div className="text-[0.65rem] font-normal normal-case text-muted-foreground">{part}</div>}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -43,13 +58,11 @@ export default async function RecordAccessPage() {
                   <tr key={a.designation}>
                     <td className="font-semibold">{a.designation}</td>
                     <td className="num">{a.people}</td>
-                    <td className="min-w-56">
-                      <Select defaultValue={a.level} disabled={!canEdit} aria-label={`${a.designation} level`}>
-                        {LEVELS.map((l) => <option key={l.v} value={l.v}>{l.l}</option>)}
-                      </Select>
-                    </td>
-                    <td><Checkbox defaultChecked={a.editAfterDelivery} disabled={!canEdit} aria-label="Edit after delivery" /></td>
-                    <td><Checkbox defaultChecked={a.export} disabled={!canEdit} aria-label="Export Excel" /></td>
+                    {COLS.map(([k, label]) => (
+                      <td key={k} className="text-center">
+                        <Checkbox defaultChecked={a[k]} disabled={!canEdit} aria-label={`${a.designation} — ${label}`} />
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>

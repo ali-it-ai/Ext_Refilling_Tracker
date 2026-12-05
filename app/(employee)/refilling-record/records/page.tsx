@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/input";
 import { istDate, num } from "@/lib/format";
-import { EXT_TYPES, RECEIVED_CONDITIONS, STAGE, TECHS, fmtCap, repairNeeded, stageOf, totalCylinders } from "@/lib/refill-record/data";
+import { EXT_TYPES, RECEIVED_CONDITIONS, STAGE, STAGES, TECHS, fmtCap, repairNeeded, shortPicked, stageOf, totalCylinders, type Stage } from "@/lib/refill-record/data";
 import { queryRecords } from "@/lib/refill-record/queries";
 import { RECORD_BASE } from "@/lib/refill-record/tabs";
 import { requireUser } from "@/lib/session";
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "All Records · Refilling Record" };
 const BASE = `${RECORD_BASE}/records`;
 
 function FilterPanel({ p }: { p: Params }) {
-  const keep = ["q", "status", "mine", "repair", "refill"];
+  const keep = ["q", "status", "mine", "repair", "refill", "short", "stage"];
   return (
     <details className="group rounded-xl border bg-card shadow-card md:open:pb-0" open={Boolean(p.type || p.received || p.tech || p.brought || p.from || p.to)}>
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold">
@@ -58,11 +58,11 @@ function FilterPanel({ p }: { p: Params }) {
           </Select>
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
-          Receipt from
+          Requirement from
           <input type="date" name="from" defaultValue={p.from} className="h-11 rounded-md border border-input bg-card px-3 text-sm md:h-10" />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
-          Receipt to
+          Requirement to
           <input type="date" name="to" defaultValue={p.to} className="h-11 rounded-md border border-input bg-card px-3 text-sm md:h-10" />
         </label>
         <button className="h-11 rounded-md bg-brand px-4 text-sm font-semibold text-white md:h-10">Apply</button>
@@ -90,13 +90,13 @@ export default async function AllRecordsPage({ searchParams }: { searchParams: P
       </div>
 
       <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
-        <Chip href={hrefWith(BASE, p, { type: undefined })} active={!p.type} label="Sab types" />
-        {EXT_TYPES.map((t) => (
-          <Chip key={t} href={hrefWith(BASE, p, { type: p.type === t ? undefined : t })} active={p.type === t} label={t} />
+        <Chip href={hrefWith(BASE, p, { stage: undefined })} active={!p.stage} label="Sab stages" />
+        {STAGES.map((st) => (
+          <Chip key={st} href={hrefWith(BASE, p, { stage: p.stage === st ? undefined : st })} active={p.stage === st} label={STAGE[st].label} count={r.stageCounts[st]} />
         ))}
         <span className="mx-1 w-px shrink-0 bg-border" />
+        <Chip href={hrefWith(BASE, p, { short: p.short ? undefined : "1" })} active={p.short === "1"} label="Kam mile" count={r.shortCount} tone="danger" />
         <Chip href={hrefWith(BASE, p, { repair: p.repair ? undefined : "1" })} active={p.repair === "1"} label="Repair needed" count={r.repairCount} tone="danger" />
-        <Chip href={hrefWith(BASE, p, { refill: p.refill ? undefined : "pending" })} active={p.refill === "pending"} label="Refilling pending" count={r.refillPending} tone="danger" />
       </div>
 
       <FilterPanel p={p} />
@@ -113,7 +113,9 @@ export default async function AllRecordsPage({ searchParams }: { searchParams: P
           tech: (v) => `Technician: ${v}`,
           brought: (v) => (v === "team" ? "Brought by our team" : "Brought by client"),
           repair: () => "Repair needed",
-          refill: () => "Refilling pending",
+          short: () => "Kam mile",
+          stage: (v) => STAGE[v as Stage]?.label ?? v,
+          refill: () => "Service pending",
           from: (v) => `From ${istDate(v)}`,
           to: (v) => `To ${istDate(v)}`,
         }}
@@ -132,12 +134,12 @@ export default async function AllRecordsPage({ searchParams }: { searchParams: P
               <thead>
                 <tr>
                   <th>Sr. No.</th>
-                  <th>Received from / brought by</th>
+                  <th>Client</th>
                   <th>Cylinders</th>
-                  <th>Refilling</th>
-                  <th>Final</th>
-                  <th>Dispatch / handover</th>
-                  <th>Status</th>
+                  <th>1 · Pickup</th>
+                  <th>2 · Service</th>
+                  <th>3 · Delivery</th>
+                  <th>Stage</th>
                   <th className="w-10 !px-0"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -145,59 +147,60 @@ export default async function AllRecordsPage({ searchParams }: { searchParams: P
                 {r.rows.map((x) => {
                   const rep = repairNeeded(x);
                   const st = stageOf(x);
+                  const short = shortPicked(x);
                   return (
                     <tr key={x.id}>
                       <td>
                         <Link href={`${RECORD_BASE}/records/${x.id}`} className="font-bold text-brand-text tabular-nums hover:underline">{x.srNo}</Link>
-                        <div className="text-xs whitespace-nowrap text-muted-foreground">{istDate(x.receiptDate)}</div>
+                        <div className="text-xs whitespace-nowrap text-muted-foreground">{istDate(x.reqDate)}</div>
                       </td>
                       <td>
                         <div className="font-medium">{x.receivedFrom}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {x.contactPerson} · {x.broughtBy.by === "team" ? `by ${x.broughtBy.name}` : "by client"}
-                        </div>
+                        <div className="text-xs text-muted-foreground">{x.contactPerson}</div>
                       </td>
                       <td>
                         {x.lines.map((l) => (
                           <div key={l.type} className="text-sm">
-                            <span className="whitespace-nowrap">{l.type} {fmtCap(l)} × <b>{l.nos}</b></span>
+                            <span className="whitespace-nowrap">{l.type} {fmtCap(l)} × <b>{x.receiptDate ? l.picked : l.nos}</b></span>
                             {l.condition !== "Ok" && <span className="ml-1.5 inline-block rounded bg-danger-bg px-1 text-xs font-semibold text-danger">{l.condition}</span>}
                           </div>
                         ))}
                       </td>
-                      <td className={cn("min-w-32", !x.refillingDate && "gap")}>
-                        {x.refillingDate ? (
+                      <td className={cn("min-w-28", (!x.receiptDate || short > 0) && "gap")}>
+                        {x.receiptDate ? (
                           <>
-                            <div className="whitespace-nowrap">{istDate(x.refillingDate)}</div>
-                            <div className="text-xs text-muted-foreground">
-                              {x.technician}
-                              {x.powderUsed && ` · ${x.powderUsed.qty} ${x.powderUsed.unit}`}
-                            </div>
+                            <div className="whitespace-nowrap">{istDate(x.receiptDate)}</div>
+                            <div className="text-xs">{short > 0 ? `${short} kam mile` : <span className="text-muted-foreground">{x.broughtBy.name ?? "client se"}</span>}</div>
                           </>
                         ) : (
                           "pending"
                         )}
                       </td>
-                      <td className={cn("whitespace-nowrap", rep > 0 && "gap")}>{!x.refillingDate ? "—" : rep > 0 ? `${rep} repair` : "Ok"}</td>
-                      <td className="min-w-32">
+                      <td className={cn("min-w-28", x.receiptDate && !x.refillingDate && "gap", rep > 0 && "gap")}>
+                        {x.refillingDate ? (
+                          <>
+                            <div className="whitespace-nowrap">{istDate(x.refillingDate)}</div>
+                            <div className="text-xs">{rep > 0 ? `${rep} repair` : <span className="text-muted-foreground">{x.technician}</span>}</div>
+                          </>
+                        ) : x.receiptDate ? (
+                          "pending"
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="min-w-28">
                         {x.dispatchDate ? (
                           <>
                             <div className="whitespace-nowrap">{istDate(x.dispatchDate)}</div>
-                            <div className="text-xs text-muted-foreground">
-                              {x.clientRep ?? "—"}
-                              {x.handoverCondition && ` · ${x.handoverCondition}`}
-                            </div>
+                            <div className="text-xs text-muted-foreground">{x.clientRep}{x.handoverCondition && ` · ${x.handoverCondition}`}</div>
                           </>
                         ) : (
                           <span className="text-muted-foreground">—</span>
                         )}
                       </td>
-                      <td>
-                        <Badge tone={x.deliveryStatus === "Delivered" ? "green" : "yellow"}>{x.deliveryStatus}</Badge>
-                        {st !== "delivered" && <div className="mt-1 text-xs text-muted-foreground">{STAGE[st].label}</div>}
-                      </td>
+                      <td><Badge tone={STAGE[st].tone}>{STAGE[st].label}</Badge></td>
                       <td className="!px-0">
-                        <RowActions editHref={`${RECORD_BASE}/records/${x.id}/edit`} what={`Sr. No. ${x.srNo}`} />
+                        <RowActions editHref={`${RECORD_BASE}/${st === "requirement" ? "pickup" : st === "picked" ? "service" : "delivery"}/${x.id}`} what={`Sr. No. ${x.srNo}`} />
                       </td>
                     </tr>
                   );
@@ -217,10 +220,10 @@ export default async function AllRecordsPage({ searchParams }: { searchParams: P
                     </div>
                     <p className="mt-1 font-medium">{x.receivedFrom}</p>
                     <p className="text-sm text-muted-foreground">
-                      {istDate(x.receiptDate)} · {totalCylinders(x)} NOS · {x.lines.map((l) => l.type).join(", ")}
+                      {istDate(x.reqDate)} · {totalCylinders(x)} NOS · {x.lines.map((l) => l.type).join(", ")}
                     </p>
-                    {(rep > 0 || !x.refillingDate) && (
-                      <p className="mt-1 text-xs font-semibold text-danger">{[!x.refillingDate && "Refilling pending", rep > 0 && `${rep} repair needed`].filter(Boolean).join(" · ")}</p>
+                    {x.deliveryStatus !== "Delivered" && (
+                      <p className="mt-1 text-xs font-semibold text-danger">{[STAGE[stageOf(x)].label, rep > 0 && `${rep} repair needed`].filter(Boolean).join(" · ")}</p>
                     )}
                   </Link>
                 </li>

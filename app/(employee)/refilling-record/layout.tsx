@@ -15,13 +15,14 @@ export default async function RefillRecordLayout({ children }: { children: React
       <PageHeader
         eyebrow="Service · Module"
         title="Refilling Record"
-        description="Register — client se cylinder lene se le kar refilling / service aur wapas handover tak, har cylinder ka record."
+        description="Register — 3 hisse: Pickup (Sales requirement + pickup checklist) → Service (service manager) → Delivery (dispatch + delivery checklist + status)."
       />
       <SectionTabs
         items={RECORD_TABS}
+        max={8}
         action={
-          <LinkButton href={`${RECORD_BASE}/entry`} size="sm" aria-label="Add record">
-            <Plus /> <span className="hidden sm:inline">Add record</span>
+          <LinkButton href={`${RECORD_BASE}/pickup/new`} size="sm" aria-label="New requirement">
+            <Plus /> <span className="hidden sm:inline">New requirement</span>
           </LinkButton>
         }
       />

@@ -28,8 +28,10 @@ as a demo admin (`lib/session.ts`). In the main app, its own login and access ta
   | Module access | `/refilling/settings/access` |
   | Settings | `/refilling/settings` |
   | Import / Export | `/refilling/import-export` — "Download format (Excel)" + exports |
-- **Module `/refilling-record`** (Service department): a register from receipt to handover, per cylinder. Tabs: Dashboard ·
-  Record Entry (`/entry`, 16 fields in 5 boxes, per-cylinder accessories / work / final condition) · All Records (`/records`, filters) ·
+- **Module `/refilling-record`** (Service department): a register in 3 parts: **Pickup** (Sales requirement → pickup
+  person ticks a phone checklist → Sales sees required vs picked) · **Service** (service manager edits accessories, powder,
+  technician, work, final condition per cylinder) · **Delivery** (dispatch entry → delivery person ticks a phone
+  checklist + handover condition → manager marks Delivered). Tabs: Dashboard · Pickup · Service · Delivery · All Records ·
   Module access · Settings · Import / Export. Full spec: `docs/REFILLING-RECORD-BLUEPRINT.md`.
 - Demo data: `lib/refilling/data.ts` (later replaced by Supabase tables, same shapes).
 - Logo: company flame mark `public/brand/flame.png` (+ name in text) in `components/logo.tsx`; app icon `app/icon.png`.

@@ -16,9 +16,12 @@ import {
   allCylinders,
   daysBetween,
   repairNeeded,
+  shortPicked,
+  stageOf,
   totalCylinders,
   type RefillRecord,
 } from "@/lib/refill-record/data";
+import { QUEUES } from "@/lib/refill-record/queries";
 import { RECORD_BASE } from "@/lib/refill-record/tabs";
 import { inRange, resolvePeriod, type Range } from "@/lib/refilling/period";
 
@@ -29,7 +32,7 @@ const L = `${RECORD_BASE}/records`;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 const nos = (rows: RefillRecord[]) => rows.reduce((s, x) => s + totalCylinders(x), 0);
-const received = (r: Range) => RECORDS.filter((x) => inRange(x.receiptDate, r));
+const received = (r: Range) => RECORDS.filter((x) => x.receiptDate && inRange(x.receiptDate, r));
 const refilled = (r: Range) => RECORDS.filter((x) => x.refillingDate && inRange(x.refillingDate, r));
 const delivered = (r: Range) => RECORDS.filter((x) => x.deliveryStatus === "Delivered" && x.dispatchDate && inRange(x.dispatchDate, r));
 const powderKg = (rows: RefillRecord[]) =>
@@ -58,7 +61,7 @@ export default async function RecordDashboard({ searchParams }: { searchParams: 
 
   const byType = EXT_TYPES.map((t) => ({
     label: t,
-    value: rc.reduce((s, x) => s + x.lines.filter((l) => l.type === t).reduce((a, l) => a + l.nos, 0), 0),
+    value: rc.reduce((s, x) => s + x.lines.filter((l) => l.type === t).reduce((a, l) => a + l.picked, 0), 0),
     href: `${L}?type=${t}&${range}`,
   })).sort((a, b) => b.value - a.value);
 
@@ -69,20 +72,28 @@ export default async function RecordDashboard({ searchParams }: { searchParams: 
   const condColor = { Ok: "var(--chart-good)", Damaged: "var(--chart-serious)", Leaking: "var(--chart-critical)" } as const;
   const cond = RECEIVED_CONDITIONS.map((c) => ({
     label: c,
-    value: rc.reduce((s, x) => s + x.lines.filter((l) => l.condition === c).reduce((a, l) => a + l.nos, 0), 0),
+    value: rc.reduce((s, x) => s + x.lines.filter((l) => l.condition === c).reduce((a, l) => a + l.picked, 0), 0),
     color: condColor[c],
     href: `${L}?received=${c}&${range}`,
   }));
 
   const techs = TECHS.map((t) => ({ label: t, value: nos(fc.filter((x) => x.technician === t)), href: `${L}?tech=${encodeURIComponent(t)}` })).sort((a, b) => b.value - a.value);
 
-  const age = (x: RefillRecord) => daysBetween(x.receiptDate, DEMO_TODAY);
+  const age = (x: RefillRecord) => daysBetween(x.receiptDate ?? x.reqDate, DEMO_TODAY);
   const attention = [
-    ...pending.filter((x) => age(x) > 7).slice(0, 4).map((x) => ({ x, why: `${age(x)} din se pending`, tone: "red" as const })),
-    ...RECORDS.filter((x) => !x.refillingDate && age(x) >= 1).slice(0, 3).map((x) => ({ x, why: "Refilling pending", tone: "yellow" as const })),
-    ...pending.filter((x) => repairNeeded(x) > 0).slice(0, 3).map((x) => ({ x, why: `${repairNeeded(x)} repair needed`, tone: "red" as const })),
-    ...rc.filter((x) => x.lines.some((l) => l.condition === "Leaking")).slice(0, 2).map((x) => ({ x, why: "Leaking received", tone: "yellow" as const })),
+    ...RECORDS.filter((x) => stageOf(x) === "requirement").slice(0, 3).map((x) => ({ x, why: "Pickup pending", tone: "red" as const, to: "pickup" })),
+    ...RECORDS.filter((x) => shortPicked(x) > 0 && x.deliveryStatus === "Pending").slice(0, 3).map((x) => ({ x, why: `${shortPicked(x)} kam mile — Sales dekhe`, tone: "red" as const, to: "pickup" })),
+    ...RECORDS.filter((x) => stageOf(x) === "picked" && age(x) >= 1).slice(0, 3).map((x) => ({ x, why: "Service pending", tone: "yellow" as const, to: "service" })),
+    ...RECORDS.filter((x) => stageOf(x) === "dispatched" && x.deliveryCheckedAt).slice(0, 3).map((x) => ({ x, why: "Checklist done — Delivered karein", tone: "yellow" as const, to: "delivery" })),
+    ...pending.filter((x) => repairNeeded(x) > 0).slice(0, 3).map((x) => ({ x, why: `${repairNeeded(x)} repair needed`, tone: "red" as const, to: "service" })),
   ];
+  const pipe = [
+    { to: "pickup", q: QUEUES.pickup[0], step: "1 · Pickup" },
+    { to: "service", q: QUEUES.service[0], step: "2 · Service" },
+    { to: "delivery", q: QUEUES.delivery[0], step: "3 · Delivery" },
+    { to: "delivery", q: QUEUES.delivery[1], step: "3 · Delivery", view: "out" },
+    { to: "delivery", q: QUEUES.delivery[2], step: "3 · Delivery", view: "mark" },
+  ].map((s) => ({ ...s, n: RECORDS.filter(s.q.test).length }));
 
   return (
     <>
@@ -91,8 +102,20 @@ export default async function RecordDashboard({ searchParams }: { searchParams: 
         {cur.label}: {istDate(cur.from)} – {istDate(new Date(cur.to.getTime() - 86_400_000))} · tulna: {prev.label}
       </p>
 
+      <Section title="Abhi kahan kya atka hai (aaj tak)">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {pipe.map((s) => (
+            <Link key={s.q.label} href={`${RECORD_BASE}/${s.to}${s.view ? `?view=${s.view}` : ""}`} className="flex flex-col gap-0.5 rounded-xl border bg-card px-4 py-3 shadow-card hover:border-brand">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.step}</span>
+              <span className="text-2xl font-bold tabular-nums text-brand-text">{s.n}</span>
+              <span className="text-sm">{s.q.label}</span>
+            </Link>
+          ))}
+        </div>
+      </Section>
+
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
-        <KpiCard label="Cylinders received" value={num(nos(rc))} sub={`${rc.length} entries`} delta={pctDelta(nos(rc), nos(rp))} href={`${L}?${range}`} />
+        <KpiCard label="Cylinders picked" value={num(nos(rc))} sub={`${rc.length} entries`} delta={pctDelta(nos(rc), nos(rp))} href={`${L}?${range}`} />
         <KpiCard label="Refilled / serviced" value={num(nos(fc))} sub="Refilling date in period" delta={pctDelta(nos(fc), nos(fp))} href={L} />
         <KpiCard label="Delivered" value={num(nos(dc))} sub="Handover done" delta={pctDelta(nos(dc), nos(dp))} href={`${L}?status=Delivered`} />
         <KpiCard label="Pending delivery" value={num(nos(pending))} sub={`${pending.length} entries · aaj tak`} href={`${L}?status=Pending`} />
@@ -101,10 +124,10 @@ export default async function RecordDashboard({ searchParams }: { searchParams: 
       </div>
 
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Received vs delivered" sub="Cylinders · last 6 months · bar par click karein">
-          <MonthColumns rows={months} aLabel="Received" bLabel="Delivered" format={num} />
+        <ChartCard title="Picked vs delivered" sub="Cylinders · last 6 months · bar par click karein">
+          <MonthColumns rows={months} aLabel="Picked" bLabel="Delivered" format={num} />
         </ChartCard>
-        <ChartCard title="Cylinders received by type" sub={cur.label}>
+        <ChartCard title="Cylinders picked by type" sub={cur.label}>
           <RankedBars rows={byType} format={num} />
         </ChartCard>
         <ChartCard title="Condition when received" sub={`${cur.label} · cylinders`}>
@@ -127,9 +150,9 @@ export default async function RecordDashboard({ searchParams }: { searchParams: 
         ) : (
           <div className="overflow-hidden rounded-xl border bg-card shadow-card">
             <ul className="divide-y">
-              {attention.map(({ x, why, tone }) => (
+              {attention.map(({ x, why, tone, to }) => (
                 <li key={x.id + why}>
-                  <Link href={`${RECORD_BASE}/records/${x.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-accent">
+                  <Link href={`${RECORD_BASE}/${to}/${x.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-accent">
                     <AlertTriangle className={tone === "red" ? "size-4 text-danger" : "size-4 text-warning"} />
                     <span className="font-semibold">Sr. No. {x.srNo}</span>
                     <span className="text-muted-foreground">{x.receivedFrom} · {totalCylinders(x)} NOS</span>

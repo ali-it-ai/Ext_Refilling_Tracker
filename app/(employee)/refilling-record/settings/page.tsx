@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox, Field, Input, Select } from "@/components/ui/input";
 import {
   ACCESSORIES,
+  BRANDS,
   CAP_UNITS,
   DELIVERY_STATUSES,
   EXT_TYPES,
@@ -21,13 +22,14 @@ import { requireUser } from "@/lib/session";
 export const metadata: Metadata = { title: "Settings · Refilling Record" };
 
 const LISTS: [string, readonly string[], string][] = [
-  ["Type of cylinder", EXT_TYPES, "Record Entry ke Type dropdown me"],
+  ["Type of cylinder", EXT_TYPES, "Requirement / Service ke Type dropdown me"],
   ["Accessories used", ACCESSORIES, "Har cylinder par multi-select"],
   ["Work performed", WORKS, "Har cylinder par multi-select"],
   ["Condition (received)", RECEIVED_CONDITIONS, "Client se lete waqt"],
   ["Final condition", FINAL_CONDITIONS, "Service ke baad"],
   ["Condition during handover", HANDOVER_CONDITIONS, "“Other” par text box khulta hai"],
   ["Delivery status", DELIVERY_STATUSES, ""],
+  ["Brand (suggestions)", BRANDS, "Brand khud bhi likh sakte hain"],
 ];
 
 export default async function RecordSettingsPage() {
@@ -89,6 +91,9 @@ export default async function RecordSettingsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3 text-sm">
           {[
+            ["Pickup ke baad Sales requirement edit nahi kar sakta (sirf service manager)", true],
+            ["Pickup / delivery person sirf tick kar sakta hai — details read-only", true],
+            ["Kam mile (short pickup) par Sales ko alert", true],
             ["Refilling Date bharne par Technician aur Powder used zaroori", true],
             ["Dispatch se pehle har cylinder ki Final condition zaroori", true],
             ["“Repair needed” cylinder dispatch karne par warning dikhao", true],
