@@ -63,8 +63,7 @@ export const RECORD_IMPORT_FORMATS: ImportFormat[] = [
     blurb: "Purana register ek saath daalne ke liye — ek row = ek type ki cylinders. Same Sr. No. ki rows ek entry banengi.",
     columns: [
       { name: "Sr. No.", required: true, example: "1" },
-      { name: "Requirement date", required: true, example: "2026-11-14", note: "YYYY-MM-DD" },
-      { name: "Sales person", example: "Pooja Sharma" },
+      { name: "Date of receipt", required: true, example: "2026-11-14", note: "YYYY-MM-DD" },
       { name: "Client", required: true, example: "Demo Textiles Pvt Ltd" },
       { name: "Address", example: "Sector 12, Demo Nagar" },
       { name: "Contact Person", example: "Mr. A. Verma" },

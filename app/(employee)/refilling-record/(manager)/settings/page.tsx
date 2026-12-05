@@ -22,7 +22,7 @@ import { requireUser } from "@/lib/session";
 export const metadata: Metadata = { title: "Settings · Refilling Record" };
 
 const LISTS: [string, readonly string[], string][] = [
-  ["Type of cylinder", EXT_TYPES, "Requirement / Service ke Type dropdown me"],
+  ["Type of cylinder", EXT_TYPES, "Register ke Type dropdown me"],
   ["Accessories used", ACCESSORIES, "Har cylinder par multi-select"],
   ["Work performed", WORKS, "Har cylinder par multi-select"],
   ["Condition (received)", RECEIVED_CONDITIONS, "Client se lete waqt"],

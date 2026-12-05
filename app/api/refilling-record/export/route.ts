@@ -13,13 +13,13 @@ export async function GET(req: Request) {
   const rows = RECORDS.filter((x) => x.reqDate.slice(0, 10) >= from && x.reqDate.slice(0, 10) <= to);
   const d = (v: string | null) => (v ? v.slice(0, 10) : "");
 
-  const head = ["Sr. No.", "Requirement date", "Sales person", "Client", "Address", "Contact Person", "Contact number", "Type of cylinder", "Brand", "Capacity", "NOS required", "Condition", "Pickup by", "Pickup date", "NOS picked", "Refilling Date", "Powder used", "Name of technician"];
+  const head = ["Sr. No.", "Date of receipt", "Client", "Address", "Contact Person", "Contact number", "Type of cylinder", "Brand", "Capacity", "NOS required", "Condition", "Pickup by", "Pickup date", "NOS picked", "Refilling Date", "Powder used", "Name of technician"];
   const tail = ["Dispatch Date", "Client Representative", "Delivery person", "Vehicle", "NOS handed over", "Condition during handover", "Delivery status"];
 
   const data: (string | number)[][] = [];
   for (const x of rows) {
     const common = (l: (typeof x.lines)[number]) => [
-      x.srNo, d(x.reqDate), x.salesBy, x.receivedFrom, x.address, x.contactPerson, x.phone, l.type, l.brand, fmtCap(l), l.nos, l.condition,
+      x.srNo, d(x.reqDate), x.receivedFrom, x.address, x.contactPerson, x.phone, l.type, l.brand, fmtCap(l), l.nos, l.condition,
       x.broughtBy.by === "team" ? `${x.broughtBy.name} (our team)` : "By client",
       d(x.receiptDate), x.receiptDate ? l.picked : "",
       d(x.refillingDate), x.powderUsed ? `${x.powderUsed.qty} ${x.powderUsed.unit}` : "", x.technician ?? "",
