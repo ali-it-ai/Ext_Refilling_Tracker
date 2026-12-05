@@ -11,17 +11,14 @@ export const metadata: Metadata = { title: "Module access · Refilling Record" }
 
 const LEVELS = [
   { v: "none", l: "None — menu nahi dikhega" },
-  { v: "sales", l: "Sales — requirement add / edit" },
-  { v: "field", l: "Pickup / delivery — sirf tick" },
-  { v: "manager", l: "Service manager — service, dispatch, status" },
+  { v: "field", l: "Pickup & Delivery — sirf checklist tick" },
+  { v: "manager", l: "Service Manager — register, records, settings" },
 ];
 
 const COLS = [
-  ["requirement", "Requirement", "1 · Pickup — Sales"],
-  ["pickupTick", "Pickup tick", "1 · Pickup — phone"],
-  ["service", "Service edit", "2 · Service"],
-  ["dispatch", "Dispatch + status", "3 · Delivery — manager"],
-  ["deliveryTick", "Delivery tick", "3 · Delivery — phone"],
+  ["field", "Pickup & Delivery", "sirf tick"],
+  ["register", "Register", "add / edit / delete"],
+  ["editAfterDelivery", "Delivered ke baad edit", ""],
   ["export", "Export Excel", ""],
 ] as const;
 
@@ -34,7 +31,7 @@ export default async function RecordAccessPage() {
         <CardHeader>
           <CardTitle>Designation-wise access</CardTitle>
           <CardDescription>
-            Teen hisson ke hisaab se: Sales requirement banata hai, pickup / delivery staff sirf tick karte hain, service manager service, dispatch aur delivery status sambhalta hai.
+            Do hisse: Pickup & Delivery (sirf checklist tick, koi CRUD nahi) aur Service Manager (register me saari details).
             Person-level override neeche.
           </CardDescription>
         </CardHeader>
@@ -80,7 +77,7 @@ export default async function RecordAccessPage() {
           <CardDescription>Exception — kisi ek vyakti ko designation se alag access.</CardDescription>
         </CardHeader>
         <CardContent>
-          <OverridesEditor levels={LEVELS} disabled={!canEdit} initial={[{ person: "Ravi Kumar", level: "entry", reason: "Senior technician — entry bhi karega" }]} />
+          <OverridesEditor levels={LEVELS} disabled={!canEdit} initial={[{ person: "Ravi Kumar", level: "manager", reason: "Senior technician — entry bhi karega" }]} />
         </CardContent>
       </Card>
     </div>

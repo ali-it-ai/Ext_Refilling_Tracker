@@ -136,9 +136,9 @@ export default async function AllRecordsPage({ searchParams }: { searchParams: P
                   <th>Sr. No.</th>
                   <th>Client</th>
                   <th>Cylinders</th>
-                  <th>1 · Pickup</th>
-                  <th>2 · Service</th>
-                  <th>3 · Delivery</th>
+                  <th>Pickup</th>
+                  <th>Refilling</th>
+                  <th>Dispatch</th>
                   <th>Stage</th>
                   <th className="w-10 !px-0"><span className="sr-only">Actions</span></th>
                 </tr>
@@ -200,7 +200,7 @@ export default async function AllRecordsPage({ searchParams }: { searchParams: P
                       </td>
                       <td><Badge tone={STAGE[st].tone}>{STAGE[st].label}</Badge></td>
                       <td className="!px-0">
-                        <RowActions editHref={`${RECORD_BASE}/${st === "requirement" ? "pickup" : st === "picked" ? "service" : "delivery"}/${x.id}`} what={`Sr. No. ${x.srNo}`} />
+                        <RowActions editHref={`${RECORD_BASE}/register/${x.id}`} what={`Sr. No. ${x.srNo}`} />
                       </td>
                     </tr>
                   );

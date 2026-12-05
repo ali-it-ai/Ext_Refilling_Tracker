@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, Grid2x2, Images, LayoutDashboard, PackageCheck, Plus, ReceiptText, Truck, Wrench, X } from "lucide-react";
+import { ChevronDown, ClipboardList, Grid2x2, Images, LayoutDashboard, PackageCheck, Plus, ReceiptText, Truck, X } from "lucide-react";
 import { DEPARTMENTS, type MenuItem } from "@/lib/menus";
 import { REFILL_TABS } from "@/lib/refilling/tabs";
 import { RECORD_TABS } from "@/lib/refill-record/tabs";
@@ -166,9 +166,9 @@ const MODULES = {
     tabs: RECORD_TABS,
     quick: [
       { label: "Dashboard", href: "/refilling-record", icon: LayoutDashboard, exact: true },
-      { label: "Pickup", href: "/refilling-record/pickup", icon: PackageCheck, exact: false },
-      { label: "Service", href: "/refilling-record/service", icon: Wrench, exact: false },
-      { label: "Delivery", href: "/refilling-record/delivery", icon: Truck, exact: false },
+      { label: "Register", href: "/refilling-record/register", icon: ClipboardList, exact: false },
+      { label: "Pickup", href: "/refilling-record/field/pickup", icon: PackageCheck, exact: false },
+      { label: "Delivery", href: "/refilling-record/field/delivery", icon: Truck, exact: false },
     ],
   },
 };

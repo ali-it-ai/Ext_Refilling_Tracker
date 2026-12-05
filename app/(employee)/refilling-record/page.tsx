@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, PackageCheck, Truck } from "lucide-react";
 import { ChartCard, KpiCard, MonthColumns, PeriodBar, RankedBars, pctDelta } from "@/components/dashboard";
 import { Section } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
@@ -17,12 +17,15 @@ import {
   daysBetween,
   repairNeeded,
   shortPicked,
+  fmtCap,
   stageOf,
   totalCylinders,
   type RefillRecord,
 } from "@/lib/refill-record/data";
-import { QUEUES } from "@/lib/refill-record/queries";
-import { RECORD_BASE } from "@/lib/refill-record/tabs";
+import { DAYS, type DayKey } from "@/lib/refill-record/data";
+import { fieldJobs } from "@/lib/refill-record/queries";
+import { FIELD_BASE, RECORD_BASE } from "@/lib/refill-record/tabs";
+import { cn } from "@/lib/utils";
 import { inRange, resolvePeriod, type Range } from "@/lib/refilling/period";
 
 export const metadata: Metadata = { title: "Refilling Record dashboard" };
@@ -38,7 +41,7 @@ const delivered = (r: Range) => RECORDS.filter((x) => x.deliveryStatus === "Deli
 const powderKg = (rows: RefillRecord[]) =>
   rows.reduce((s, x) => s + (x.powderUsed ? (x.powderUsed.unit === "g" ? x.powderUsed.qty / 1000 : x.powderUsed.unit === "kg" ? x.powderUsed.qty : 0) : 0), 0);
 
-export default async function RecordDashboard({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string }> }) {
+export default async function RecordDashboard({ searchParams }: { searchParams: Promise<{ period?: string; from?: string; to?: string; show?: string; day?: string }> }) {
   const sp = await searchParams;
   const { key, cur, prev } = resolvePeriod(sp.period, sp.from, sp.to);
   const range = `from=${iso(cur.from)}&to=${iso(new Date(cur.to.getTime() - 1))}`;
@@ -81,19 +84,22 @@ export default async function RecordDashboard({ searchParams }: { searchParams: 
 
   const age = (x: RefillRecord) => daysBetween(x.receiptDate ?? x.reqDate, DEMO_TODAY);
   const attention = [
-    ...RECORDS.filter((x) => stageOf(x) === "requirement").slice(0, 3).map((x) => ({ x, why: "Pickup pending", tone: "red" as const, to: "pickup" })),
-    ...RECORDS.filter((x) => shortPicked(x) > 0 && x.deliveryStatus === "Pending").slice(0, 3).map((x) => ({ x, why: `${shortPicked(x)} kam mile — Sales dekhe`, tone: "red" as const, to: "pickup" })),
-    ...RECORDS.filter((x) => stageOf(x) === "picked" && age(x) >= 1).slice(0, 3).map((x) => ({ x, why: "Service pending", tone: "yellow" as const, to: "service" })),
-    ...RECORDS.filter((x) => stageOf(x) === "dispatched" && x.deliveryCheckedAt).slice(0, 3).map((x) => ({ x, why: "Checklist done — Delivered karein", tone: "yellow" as const, to: "delivery" })),
-    ...pending.filter((x) => repairNeeded(x) > 0).slice(0, 3).map((x) => ({ x, why: `${repairNeeded(x)} repair needed`, tone: "red" as const, to: "service" })),
+    ...RECORDS.filter((x) => shortPicked(x) > 0 && x.deliveryStatus === "Pending").slice(0, 3).map((x) => ({ x, why: `${shortPicked(x)} kam mile pickup me`, tone: "red" as const })),
+    ...RECORDS.filter((x) => stageOf(x) === "picked" && age(x) >= 1).slice(0, 3).map((x) => ({ x, why: "Refilling pending", tone: "yellow" as const })),
+    ...pending.filter((x) => repairNeeded(x) > 0).slice(0, 3).map((x) => ({ x, why: `${repairNeeded(x)} repair needed`, tone: "red" as const })),
   ];
-  const pipe = [
-    { to: "pickup", q: QUEUES.pickup[0], step: "1 · Pickup" },
-    { to: "service", q: QUEUES.service[0], step: "2 · Service" },
-    { to: "delivery", q: QUEUES.delivery[0], step: "3 · Delivery" },
-    { to: "delivery", q: QUEUES.delivery[1], step: "3 · Delivery", view: "out" },
-    { to: "delivery", q: QUEUES.delivery[2], step: "3 · Delivery", view: "mark" },
-  ].map((s) => ({ ...s, n: RECORDS.filter(s.q.test).length }));
+  const day = (DAYS.some((d) => d.key === sp.day) ? sp.day : "today") as DayKey;
+  const show = sp.show === "pickup" || sp.show === "delivery" ? sp.show : null;
+  const pk = fieldJobs("pickup", day), dl = fieldJobs("delivery", day);
+  const keep = new URLSearchParams(Object.entries({ period: sp.period, from: sp.from, to: sp.to }).filter(([, v]) => v) as [string, string][]);
+  const href = (patch: Record<string, string | null>) => {
+    const q = new URLSearchParams(keep);
+    const next = { show, day: day === "today" ? null : day, ...patch };
+    for (const [k, v] of Object.entries(next)) if (v) q.set(k, v);
+    const s = q.toString();
+    return `${RECORD_BASE}${s ? `?${s}` : ""}#field`;
+  };
+  const panel = show === "pickup" ? pk : show === "delivery" ? dl : null;
 
   return (
     <>
@@ -102,17 +108,98 @@ export default async function RecordDashboard({ searchParams }: { searchParams: 
         {cur.label}: {istDate(cur.from)} – {istDate(new Date(cur.to.getTime() - 86_400_000))} · tulna: {prev.label}
       </p>
 
-      <Section title="Abhi kahan kya atka hai (aaj tak)">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          {pipe.map((s) => (
-            <Link key={s.q.label} href={`${RECORD_BASE}/${s.to}${s.view ? `?view=${s.view}` : ""}`} className="flex flex-col gap-0.5 rounded-xl border bg-card px-4 py-3 shadow-card hover:border-brand">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.step}</span>
-              <span className="text-2xl font-bold tabular-nums text-brand-text">{s.n}</span>
-              <span className="text-sm">{s.q.label}</span>
+      <section id="field" className="mb-6 flex flex-col gap-3 scroll-mt-20">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-bold">Pickup &amp; Delivery — {DAYS.find((d) => d.key === day)!.label}</h2>
+          <div className="flex gap-1.5">
+            {DAYS.map((d) => (
+              <Link key={d.key} href={href({ day: d.key === "today" ? null : d.key })} className={cn("min-h-9 rounded-full border px-3.5 py-1.5 text-sm font-medium", d.key === day ? "border-brand bg-brand text-white" : "bg-card hover:bg-accent")}>
+                {d.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(
+            [
+              ["pickup", "Pickup details", pk, PackageCheck, "picked"],
+              ["delivery", "Delivery details", dl, Truck, "delivered"],
+            ] as const
+          ).map(([k, label, j, Ico, word]) => (
+            <Link
+              key={k}
+              href={href({ show: show === k ? null : k })}
+              aria-expanded={show === k}
+              className={cn("flex items-center gap-4 rounded-xl border bg-card px-4 py-4 shadow-card hover:border-brand", show === k && "border-brand ring-2 ring-brand/30")}
+            >
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-text"><Ico className="size-6" /></span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-bold">{label}</span>
+                <span className="text-sm text-muted-foreground">
+                  {j.rows.length} jobs · <b className="text-success">{j.doneCount} {word}</b> · <b className={j.rows.length - j.doneCount ? "text-warning" : ""}>{j.rows.length - j.doneCount} pending</b>
+                </span>
+              </span>
+              {show === k ? <ChevronUp className="size-5 text-muted-foreground" /> : <ChevronDown className="size-5 text-muted-foreground" />}
             </Link>
           ))}
         </div>
-      </Section>
+        {panel && show && (
+          <div className="overflow-hidden rounded-xl border bg-card shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+              <span className="text-sm font-semibold">{show === "pickup" ? "Pickup" : "Delivery"} list · {istDate(panel.iso)}</span>
+              <Link href={`${FIELD_BASE}/${show}${day === "today" ? "" : `?day=${day}`}`} className="text-sm font-semibold text-brand-text hover:underline">
+                {show === "pickup" ? "Pickup" : "Delivery"} person ki screen dekhein →
+              </Link>
+            </div>
+            {panel.rows.length === 0 ? (
+              <p className="px-4 py-6 text-center text-sm text-muted-foreground">Is din koi {show} nahi hai.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th className="num">Sr.</th>
+                      <th>Client / address</th>
+                      <th>{show === "pickup" ? "Pickup" : "Delivery"} by</th>
+                      <th>Items</th>
+                      <th className="num">Tick</th>
+                      <th>Condition</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {panel.rows.map((x) => {
+                      const ok = panel.done(x);
+                      const need = x.lines.reduce((s, l) => s + l.nos, 0);
+                      const got = ok ? x.lines.reduce((s, l) => s + (show === "pickup" ? l.picked : l.handed), 0) : 0;
+                      const cond = !ok ? "—" : show === "pickup" ? [...new Set(x.lines.map((l) => l.condition))].join(", ") : x.handoverCondition ?? "—";
+                      return (
+                        <tr key={x.id}>
+                          <td className="num"><Link href={`${RECORD_BASE}/records/${x.id}`} className="font-semibold text-brand-text hover:underline">{x.srNo}</Link></td>
+                          <td className="min-w-48">
+                            <div className="font-semibold">{x.receivedFrom}</div>
+                            <div className="text-xs text-muted-foreground">{x.address}</div>
+                          </td>
+                          <td>{panel.name(x)}</td>
+                          <td className="min-w-40 text-xs">{x.lines.map((l) => `${l.type} ${fmtCap(l)} ×${l.nos}`).join(", ")}</td>
+                          <td className={cn("num", ok && got < need && "gap")}>{ok ? `${got}/${need}` : `—/${need}`}</td>
+                          <td className={cn(ok && cond !== "Ok" && cond !== "Good" && "gap")}>{cond}</td>
+                          <td>
+                            <span className="flex items-center gap-2">
+                              <Badge tone={ok ? "green" : "yellow"}>{ok ? (show === "pickup" ? "Picked" : "Delivered") : "Pending"}</Badge>
+                              <Link href={`${RECORD_BASE}/register/${x.id}`} className="text-xs font-semibold text-brand-text hover:underline">Register</Link>
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <KpiCard label="Cylinders picked" value={num(nos(rc))} sub={`${rc.length} entries`} delta={pctDelta(nos(rc), nos(rp))} href={`${L}?${range}`} />
@@ -150,9 +237,9 @@ export default async function RecordDashboard({ searchParams }: { searchParams: 
         ) : (
           <div className="overflow-hidden rounded-xl border bg-card shadow-card">
             <ul className="divide-y">
-              {attention.map(({ x, why, tone, to }) => (
+              {attention.map(({ x, why, tone }) => (
                 <li key={x.id + why}>
-                  <Link href={`${RECORD_BASE}/${to}/${x.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-accent">
+                  <Link href={`${RECORD_BASE}/register/${x.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-accent">
                     <AlertTriangle className={tone === "red" ? "size-4 text-danger" : "size-4 text-warning"} />
                     <span className="font-semibold">Sr. No. {x.srNo}</span>
                     <span className="text-muted-foreground">{x.receivedFrom} · {totalCylinders(x)} NOS</span>

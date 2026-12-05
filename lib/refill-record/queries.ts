@@ -1,4 +1,4 @@
-import { RECORDS, STAGES, badReceived, notHanded, repairNeeded, requiredCylinders, shortPicked, stageOf, totalCylinders, type RefillRecord, type Stage } from "./data";
+import { DAYS, RECORDS, STAGES, dayISO, isoDay, type DayKey, badReceived, notHanded, repairNeeded, requiredCylinders, shortPicked, stageOf, totalCylinders, type RefillRecord, type Stage } from "./data";
 import type { Params } from "@/lib/url";
 
 export const PAGE_SIZE = 50;
@@ -51,37 +51,23 @@ export function queryRecords(p: Params, me: string) {
   };
 }
 
-/** Work queues for the Pickup / Service / Delivery tabs. `view` picks a sub-list. */
-export const QUEUES = {
-  pickup: [
-    { key: "todo", label: "Pickup pending", test: (x: RefillRecord) => stageOf(x) === "requirement" },
-    { key: "short", label: "Kam mile (short)", test: (x: RefillRecord) => shortPicked(x) > 0, danger: true },
-    { key: "done", label: "Picked", test: (x: RefillRecord) => !!x.receiptDate },
-  ],
-  service: [
-    { key: "todo", label: "Service pending", test: (x: RefillRecord) => stageOf(x) === "picked" },
-    { key: "repair", label: "Repair needed", test: (x: RefillRecord) => !!x.refillingDate && repairNeeded(x) > 0, danger: true },
-    { key: "done", label: "Serviced", test: (x: RefillRecord) => !!x.refillingDate },
-  ],
-  delivery: [
-    { key: "todo", label: "Dispatch pending", test: (x: RefillRecord) => stageOf(x) === "serviced" },
-    { key: "out", label: "Out for delivery", test: (x: RefillRecord) => stageOf(x) === "dispatched" && !x.deliveryCheckedAt },
-    { key: "mark", label: "Checklist done — status badlein", test: (x: RefillRecord) => stageOf(x) === "dispatched" && !!x.deliveryCheckedAt, danger: true },
-    { key: "done", label: "Delivered", test: (x: RefillRecord) => x.deliveryStatus === "Delivered" },
-  ],
-} as const;
-export type QueueName = keyof typeof QUEUES;
-
-export function queryQueue(name: QueueName, p: Params) {
-  const q = (p.q ?? "").trim().toLowerCase();
-  const list = QUEUES[name] as readonly { key: string; label: string; test: (x: RefillRecord) => boolean; danger?: boolean }[];
-  const base = RECORDS.filter((x) => !q || matches(x, q));
-  const counts = Object.fromEntries(list.map((v) => [v.key, base.filter(v.test).length])) as Record<string, number>;
-  const view = list.find((v) => v.key === p.view) ?? list[0];
-  const rows = base.filter(view.test);
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const page = Math.min(pages, Math.max(1, Number(p.page) || 1));
-  return { views: list, view: view.key, counts, rows: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), total: rows.length, page, pages };
+/**
+ * Pickup & Delivery screens: the jobs planned for one day.
+ * pickup → by planned pickup date; delivery → by planned delivery date.
+ * Only the fields the field person needs (selected from the register).
+ */
+export function fieldJobs(kind: "pickup" | "delivery", day: DayKey, person?: string) {
+  const d = DAYS.find((x) => x.key === day) ?? DAYS[1];
+  const iso = dayISO(d.offset);
+  const all = RECORDS.filter((x) => {
+    const plan = kind === "pickup" ? x.pickupPlan : x.deliveryPlan;
+    return !!plan && isoDay(plan) === iso && (kind === "delivery" || x.broughtBy.by === "team");
+  }).sort((a, b) => a.srNo - b.srNo);
+  const name = (x: RefillRecord) => (kind === "pickup" ? x.broughtBy.name : x.deliveryBy) ?? "—";
+  const people = [...new Set(all.map(name))].sort();
+  const rows = person ? all.filter((x) => name(x) === person) : all;
+  const done = (x: RefillRecord) => (kind === "pickup" ? !!x.receiptDate : !!x.deliveryCheckedAt);
+  return { day: d.key, iso, rows, people, name, done, doneCount: rows.filter(done).length };
 }
 
 export function getRecord(id: string): RefillRecord | undefined {

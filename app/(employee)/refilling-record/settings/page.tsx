@@ -91,9 +91,9 @@ export default async function RecordSettingsPage() {
         </CardHeader>
         <CardContent className="flex flex-col gap-3 text-sm">
           {[
-            ["Pickup ke baad Sales requirement edit nahi kar sakta (sirf service manager)", true],
-            ["Pickup / delivery person sirf tick kar sakta hai — details read-only", true],
-            ["Kam mile (short pickup) par Sales ko alert", true],
+            ["Register sirf service manager / admin edit kar sakta hai", true],
+            ["Pickup / delivery person sirf checklist tick kar sakta hai — koi add / edit / delete nahi", true],
+            ["Kam mile (short pickup) par service manager ko alert", true],
             ["Refilling Date bharne par Technician aur Powder used zaroori", true],
             ["Dispatch se pehle har cylinder ki Final condition zaroori", true],
             ["“Repair needed” cylinder dispatch karne par warning dikhao", true],

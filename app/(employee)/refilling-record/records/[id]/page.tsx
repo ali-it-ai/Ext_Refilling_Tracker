@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DeleteButton } from "@/components/crud";
 import { PageHeader } from "@/components/page";
-import { Box, ClientCard, InfoRow, StageSteps } from "@/components/refill-record/ui";
+import { Box, ClientCard, InfoRow } from "@/components/refill-record/ui";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { istDate } from "@/lib/format";
@@ -28,9 +28,8 @@ function Pills({ items, empty = "—" }: { items: string[]; empty?: string }) {
   );
 }
 
-const open = (to: string, id: string, label: string) => <LinkButton href={`${RECORD_BASE}/${to}/${id}`} variant="outline" size="sm">{label} →</LinkButton>;
 
-/** Full register entry — all three parts, read-only. Each part opens its own screen to edit. */
+/** Full register entry, read-only. Edit opens the Register form. */
 export default async function RecordDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const x = getRecord(id);
@@ -50,25 +49,28 @@ export default async function RecordDetail({ params }: { params: Promise<{ id: s
             <Badge tone={STAGE[st].tone}>{STAGE[st].label}</Badge>
           </span>
         }
-        description={`${x.receivedFrom} · ${totalCylinders(x)} cylinders · requirement by ${x.salesBy}${turnaround !== null ? ` · ${turnaround} din me dispatch` : ""}`}
-        actions={<DeleteButton what={`Sr. No. ${x.srNo}`} />}
+        description={`${x.receivedFrom} · ${totalCylinders(x)} cylinders${turnaround !== null ? ` · ${turnaround} din me dispatch` : ""}`}
+        actions={
+          <>
+            <LinkButton href={`${RECORD_BASE}/register/${x.id}`}>Edit in register</LinkButton>
+            <DeleteButton what={`Sr. No. ${x.srNo}`} />
+          </>
+        }
       />
       <div className="flex flex-col gap-4">
-        <StageSteps x={x} />
-
-        <Box n="1" title="Pickup" hint="Sales requirement + pickup checklist" action={open("pickup", x.id, "Pickup kholein")}>
+        <Box n="1" title="Receipt & pickup" hint="Register entry + pickup person ki checklist">
           <ClientCard x={x} />
           <div className="grid gap-x-8 sm:grid-cols-2">
-            <InfoRow label="Requirement date" value={`${istDate(x.reqDate)} · ${x.salesBy}`} />
+            <InfoRow label="Date of receipt (entry)" value={istDate(x.reqDate)} />
             <InfoRow label="Pickup by" value={x.broughtBy.by === "team" ? `${x.broughtBy.name} (our team)` : "Client office me dega"} />
             <InfoRow label="Pickup date" value={x.receiptDate ? istDate(x.receiptDate) : <span className="text-danger">Pending</span>} />
             <InfoRow label="Mile / lena tha" value={x.receiptDate ? `${requiredCylinders(x) - short} / ${requiredCylinders(x)}` : `— / ${requiredCylinders(x)}`} bad={short > 0} />
-            {x.salesNote && <InfoRow label="Sales note" value={x.salesNote} />}
+            {x.salesNote && <InfoRow label="Pickup note" value={x.salesNote} />}
             {x.pickupRemark && <InfoRow label="Pickup remark" value={x.pickupRemark} />}
           </div>
         </Box>
 
-        <Box n="2" title="Service" hint="Service manager" action={x.receiptDate ? open("service", x.id, "Service kholein") : undefined}>
+        <Box n="2" title="Refilling / service" hint="Service manager">
           <div className="grid gap-x-8 sm:grid-cols-2">
             <InfoRow label="Refilling date" value={x.refillingDate ? istDate(x.refillingDate) : x.receiptDate ? <span className="text-danger">Pending</span> : undefined} />
             <InfoRow label="Powder used" value={x.powderUsed ? `${x.powderUsed.qty} ${x.powderUsed.unit}` : undefined} />
@@ -124,7 +126,7 @@ export default async function RecordDetail({ params }: { params: Promise<{ id: s
           </div>
         </Box>
 
-        <Box n="3" title="Delivery" hint="Dispatch (service manager) + checklist (delivery person) + status" action={x.refillingDate ? open("delivery", x.id, "Delivery kholein") : undefined}>
+        <Box n="3" title="Dispatch & handover" hint="Register + delivery person ki checklist">
           <div className="grid gap-x-8 sm:grid-cols-2">
             <InfoRow label="Dispatch date" value={x.dispatchDate ? istDate(x.dispatchDate) : undefined} />
             <InfoRow label="Client representative" value={x.clientRep} />
