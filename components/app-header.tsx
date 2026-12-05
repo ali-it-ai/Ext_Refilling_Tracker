@@ -22,20 +22,22 @@ function SearchBox({ className }: { className?: string }) {
   );
 }
 
-export function AppHeader({ user, display, lang }: { user: CurrentUser; display: Display; lang: "en" | "hi" }) {
+export function AppHeader({ user, display, lang, home, tracker }: { user: CurrentUser; display: Display; lang: "en" | "hi"; home: string; tracker: boolean }) {
   const initials = user.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   return (
     <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur">
       <div className="flex h-16 items-center gap-2 px-4 sm:px-6">
-        <Link href="/refilling" className="lg:hidden" aria-label="Home">
+        <Link href={home} className="lg:hidden" aria-label="Home">
           <Logo compact className="px-2 py-1.5" />
         </Link>
-        <SearchBox className="hidden max-w-xl flex-1 lg:block" />
+        {tracker && <SearchBox className="hidden max-w-xl flex-1 lg:block" />}
         <div className="ml-auto flex items-center gap-1">
-          <Link href="/refilling/bills?status=overdue" className="relative flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Notifications (3)">
-            <Bell className="size-5" />
-            <span className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-safety-red px-1 text-[0.65rem] font-bold text-white">3</span>
-          </Link>
+          {tracker && (
+            <Link href="/refilling/bills?status=overdue" className="relative flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Notifications (3)">
+              <Bell className="size-5" />
+              <span className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-safety-red px-1 text-[0.65rem] font-bold text-white">3</span>
+            </Link>
+          )}
           <DisplayMenu initial={display} />
           <LangSwitch lang={lang} />
           <div className="ml-1 flex items-center gap-2">
@@ -49,9 +51,11 @@ export function AppHeader({ user, display, lang }: { user: CurrentUser; display:
           </div>
         </div>
       </div>
-      <div className="px-4 pb-3 lg:hidden">
-        <SearchBox />
-      </div>
+      {tracker && (
+        <div className="px-4 pb-3 lg:hidden">
+          <SearchBox />
+        </div>
+      )}
     </header>
   );
 }

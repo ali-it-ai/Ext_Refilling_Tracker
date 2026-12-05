@@ -2,16 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
-import { findDepartment } from "@/lib/menus";
+import { menuFor } from "@/lib/menus";
+import { requireUser } from "@/lib/session";
 
 export async function generateMetadata({ params }: { params: Promise<{ dept: string }> }): Promise<Metadata> {
   const { dept } = await params;
-  return { title: findDepartment(dept)?.label ?? "Department" };
+  const user = await requireUser();
+  return { title: menuFor({ tracker: user.refillRole !== "none", record: user.recordRole }).find((d) => d.key === dept)?.label ?? "Department" };
 }
 
 export default async function DepartmentPage({ params }: { params: Promise<{ dept: string }> }) {
   const { dept } = await params;
-  const d = findDepartment(dept);
+  const user = await requireUser();
+  const d = menuFor({ tracker: user.refillRole !== "none", record: user.recordRole }).find((x) => x.key === dept);
   if (!d) notFound();
   return (
     <>

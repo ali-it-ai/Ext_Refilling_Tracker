@@ -34,7 +34,7 @@ const LISTS: [string, readonly string[], string][] = [
 
 export default async function RecordSettingsPage() {
   const user = await requireUser();
-  const off = user.refillRole !== "manager";
+  const off = user.recordRole !== "admin" && user.recordRole !== "manager";
   return (
     <form className="grid gap-4 lg:grid-cols-2">
       <Card>

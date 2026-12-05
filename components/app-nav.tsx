@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, ClipboardList, Grid2x2, Images, LayoutDashboard, PackageCheck, Plus, ReceiptText, Truck, X } from "lucide-react";
-import { DEPARTMENTS, type MenuItem } from "@/lib/menus";
+import { menuFor, type Access, type MenuItem } from "@/lib/menus";
 import { REFILL_TABS } from "@/lib/refilling/tabs";
-import { RECORD_TABS } from "@/lib/refill-record/tabs";
+import { FIELD_TABS, MANAGER_TABS, RECORD_TABS } from "@/lib/refill-record/tabs";
 import { Icon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,7 @@ function NavLink({ item, path, onClick }: { item: MenuItem; path: string; onClic
   );
 }
 
-function NavGroups({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
+function NavGroups({ path, access, onNavigate }: { path: string; access: Access; onNavigate?: () => void }) {
   const [folded, setFolded] = useState<Record<string, boolean>>({});
   useEffect(() => {
     try {
@@ -57,7 +57,7 @@ function NavGroups({ path, onNavigate }: { path: string; onNavigate?: () => void
 
   return (
     <nav className="flex flex-col gap-1" aria-label="Main">
-      {DEPARTMENTS.map((d) => {
+      {menuFor(access).map((d) => {
         const isFolded = Boolean(folded[d.key]);
         return (
           <div key={d.key}>
@@ -96,7 +96,7 @@ function NavGroups({ path, onNavigate }: { path: string; onNavigate?: () => void
 }
 
 /** Desktop sidebar: sticky, full height, resizable by dragging (cookie side_w). */
-export function SideNav({ userName, designation, initialWidth }: { userName: string; designation: string; initialWidth: number }) {
+export function SideNav({ userName, designation, initialWidth, access, home }: { userName: string; designation: string; initialWidth: number; access: Access; home: string }) {
   const path = usePathname();
   const [width, setWidth] = useState(initialWidth);
   const dragging = useRef(false);
@@ -125,12 +125,12 @@ export function SideNav({ userName, designation, initialWidth }: { userName: str
   return (
     <aside style={{ width }} className="sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-card lg:flex">
       <div className="p-4 pb-3">
-        <Link href="/refilling" aria-label="Home">
+        <Link href={home} aria-label="Home">
           <Logo />
         </Link>
       </div>
       <div className="flex-1 overflow-y-auto px-3 pt-2 pb-4">
-        <NavGroups path={path} />
+        <NavGroups path={path} access={access} />
       </div>
       <div className="border-t p-3 px-5 text-sm">
         <p className="truncate font-semibold">{userName}</p>
@@ -161,6 +161,23 @@ const MODULES = {
       { label: "Photos", href: "/refilling/photos", icon: Images },
     ],
   },
+  field: {
+    title: "Pickup & Delivery",
+    tabs: FIELD_TABS,
+    quick: [
+      { label: "Pickup", href: "/refilling-record/field/pickup", icon: PackageCheck, exact: false },
+      { label: "Delivery", href: "/refilling-record/field/delivery", icon: Truck, exact: false },
+    ],
+  },
+  manager: {
+    title: "Refilling Record",
+    tabs: MANAGER_TABS,
+    quick: [
+      { label: "Dashboard", href: "/refilling-record", icon: LayoutDashboard, exact: true },
+      { label: "Register", href: "/refilling-record/register", icon: ClipboardList, exact: false },
+      { label: "Records", href: "/refilling-record/records", icon: ReceiptText, exact: false },
+    ],
+  },
   record: {
     title: "Refilling Record",
     tabs: RECORD_TABS,
@@ -174,14 +191,14 @@ const MODULES = {
 };
 
 /** Phone bottom tab bar + "More" sheet */
-export function MobileNav() {
+export function MobileNav({ access }: { access: Access }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const mod = path.startsWith("/refilling-record") ? MODULES.record : MODULES.tracker;
+  const mod = access.record === "field" ? MODULES.field : access.record === "manager" ? MODULES.manager : path.startsWith("/refilling-record") ? MODULES.record : MODULES.tracker;
   const MOBILE_TABS = mod.quick;
   return (
     <>
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick">
+      <nav style={{ gridTemplateColumns: `repeat(${MOBILE_TABS.length + 1}, minmax(0, 1fr))` }} className="fixed inset-x-0 bottom-0 z-40 grid border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Quick">
         {MOBILE_TABS.map((t) => {
           const active = t.exact ? path === t.href : isActive(path, t.href) && path !== "/refilling/bills/new";
           return (
@@ -219,7 +236,7 @@ export function MobileNav() {
                 </li>
               ))}
             </ul>
-            <NavGroups path={path} onNavigate={() => setOpen(false)} />
+            <NavGroups path={path} access={access} onNavigate={() => setOpen(false)} />
           </div>
         </div>
       )}

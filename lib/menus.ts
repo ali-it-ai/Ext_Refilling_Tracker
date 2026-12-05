@@ -50,3 +50,21 @@ export const DEPARTMENTS: Department[] = [
 export function findDepartment(key: string) {
   return DEPARTMENTS.find((d) => d.key === key);
 }
+
+/** What a person may open — from Module access (demo: from the chosen demo user) */
+export type Access = { tracker: boolean; record: "none" | "field" | "manager" | "admin" };
+
+/** Menu filtered to the person's access; a field person's Refilling Record opens straight on Pickup & Delivery. */
+export function menuFor(a: Access): Department[] {
+  return DEPARTMENTS.map((d) => ({
+    ...d,
+    items: d.items.flatMap((i): MenuItem[] => {
+      if (i.key === "refilling") return a.tracker ? [i] : [];
+      if (i.key === "refilling-record") {
+        if (a.record === "none") return [];
+        if (a.record === "field") return [{ ...i, label: "Pickup & Delivery", href: "/refilling-record/field/pickup", icon: "clipboard-check", blurb: "Aaj ke pickup / delivery — sirf checklist tick" }];
+      }
+      return [i];
+    }),
+  })).filter((d) => d.items.length > 0);
+}

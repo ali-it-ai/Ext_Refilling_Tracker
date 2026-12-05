@@ -1,8 +1,11 @@
 import { sheetResponse } from "@/lib/excel";
 import { RECORDS, fmtCap } from "@/lib/refill-record/data";
+import { requireUser } from "@/lib/session";
 
 /** ?view=lines (one row per cylinder type, like the paper register) | cylinders (one row per cylinder) */
 export async function GET(req: Request) {
+  const user = await requireUser();
+  if (user.recordRole !== "admin" && user.recordRole !== "manager") return new Response("No access", { status: 403 });
   const sp = new URL(req.url).searchParams;
   const from = sp.get("from") ?? "";
   const to = sp.get("to") ?? "9999";

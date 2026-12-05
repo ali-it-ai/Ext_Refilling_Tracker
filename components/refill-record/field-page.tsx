@@ -9,10 +9,11 @@ import { FieldJobCard, type FieldJob } from "./field-job";
 import { RoleTag } from "./ui";
 
 /** Pickup / Delivery list for one day — only what the field person needs, picked from the register */
-export function FieldPage({ kind, p }: { kind: "pickup" | "delivery"; p: Params }) {
+/** `me` = logged-in pickup / delivery boy: he sees only his own jobs, no person filter. */
+export function FieldPage({ kind, p, me }: { kind: "pickup" | "delivery"; p: Params; me?: string }) {
   const base = `${FIELD_BASE}/${kind}`;
   const day = (DAYS.some((d) => d.key === p.day) ? p.day : "today") as DayKey;
-  const r = fieldJobs(kind, day, p.person);
+  const r = fieldJobs(kind, day, me ?? p.person);
   const jobs: FieldJob[] = r.rows.map((x) => ({
     id: x.id,
     srNo: x.srNo,
@@ -48,7 +49,7 @@ export function FieldPage({ kind, p }: { kind: "pickup" | "delivery"; p: Params 
           <Chip key={d.key} href={hrefWith(base, p, { day: d.key === "today" ? undefined : d.key, person: undefined })} active={day === d.key} label={d.label} />
         ))}
       </div>
-      {r.people.length > 1 && (
+      {!me && r.people.length > 1 && (
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
           <Chip href={hrefWith(base, p, { person: undefined })} active={!p.person} label="Sab log" />
           {r.people.map((n) => (
@@ -58,7 +59,7 @@ export function FieldPage({ kind, p }: { kind: "pickup" | "delivery"; p: Params 
       )}
 
       <p className="text-sm text-muted-foreground">
-        {istDate(r.iso)} · <b className="text-foreground">{jobs.length}</b> {kind === "pickup" ? "pickup" : "delivery"} · <b className="text-foreground">{r.doneCount}</b> ho gaye
+        {istDate(r.iso)} · <b className="text-foreground">{jobs.length}</b> {kind === "pickup" ? "pickup" : "delivery"} · <b className="text-foreground">{r.doneCount}</b> ho gaye{me ? " · sirf aapke" : ""}
       </p>
 
       {jobs.length === 0 ? (

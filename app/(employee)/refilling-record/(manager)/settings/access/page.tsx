@@ -24,7 +24,7 @@ const COLS = [
 
 export default async function RecordAccessPage() {
   const user = await requireUser();
-  const canEdit = user.refillRole === "manager";
+  const canEdit = user.isAdmin;
   return (
     <div className="flex flex-col gap-4">
       <Card>
@@ -67,7 +67,7 @@ export default async function RecordAccessPage() {
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button disabled>Save access</Button>
-            <ReadOnlyNote>{canEdit ? "Demo — save agle step me judega. Har change audit log me jayega." : "Sirf Manager access badal sakte hain."}</ReadOnlyNote>
+            <ReadOnlyNote>{canEdit ? "Demo — save agle step me judega. Har change audit log me jayega." : "Access sirf Admin badal sakta hai — aap dekh sakte hain."}</ReadOnlyNote>
           </div>
         </CardContent>
       </Card>
