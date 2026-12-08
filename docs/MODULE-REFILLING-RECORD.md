@@ -144,8 +144,9 @@ Same screen for **Pickup** and **Delivery**; only the data and the condition opt
   - **Condition** per row (pill buttons): Pickup → **Ok / Damaged / Leaking**; Delivery → **Ok / Good / Other**.
   - **Photo proof:** "Photo lein" button (opens the phone camera; several photos allowed). Each photo shows a
     thumbnail with the time stamp and a ✕ to remove it before submit. Pickup: photo of the cylinders' condition at pickup.
-    Delivery: photo of the delivered items at handover. Until a photo is taken the card shows in red
-    "Abhi photo nahi li — submit se pehle condition ki photo lijiye". After submit: "N photo proof ke saath submit hua".
+    Delivery: photo of the delivered items at handover. **A photo is required:** the submit button
+    stays disabled until at least one photo is taken; the card shows in red
+    "Photo zaroori hai — bina photo submit nahi hoga" and the footer "· photo baaki". After submit: "N photo proof ke saath submit hua".
   - Footer: "Tick: 5 / 7 · 2 baaki" (red when short) and the submit button
     ("Sab pick ho gaya" / "5 item pick — submit"; delivery: "Sab deliver ho gaya").
   - After submit: card turns green and locks: "Pickup ho gaya · <date> — register me update". No undo for the field user.
@@ -158,6 +159,7 @@ Same screen for **Pickup** and **Delivery**; only the data and the condition opt
   - Delivery list: entries with **delivery date** = the chosen day (dispatch date, or planned date once refilled).
 
 **On submit (server action):**
+- Both: reject the submit if no photo is attached (check on the server too, not only the disabled button).
 - Both: upload the photos to Storage (evidence files) with time + GPS + taken_by, saved as `refill_record_photos`.
 - Pickup → `nos_picked` per line, `condition` per line, `receipt_date = now`, tick log rows; manager sees "Picked"
   and any shortfall in red ("1 kam mile").
@@ -232,7 +234,7 @@ Handover condition and Delivered status are normally filled by the delivery boy'
 | Units | Capacity units (kg, litre) · Powder units (kg, g, litre) · Number unit (NOS) |
 | Dropdown lists (Add / Edit / Delete each) | Type of cylinder · Accessories used · Work performed · Condition (received) · Final condition · Condition during handover · Delivery status · Brand suggestions |
 | Alerts | Delivery pending alert after (7 days) · Refilling target (2 days after receipt) |
-| Rules (on / off) | Register editable only by service manager / admin · Pickup / delivery staff can only tick · Short pickup alerts the service manager · Refilling date needs technician + powder · Final condition required for every cylinder before dispatch · Warn when dispatching a "Repair needed" cylinder · Delivered needs client representative |
+| Rules (on / off) | Register editable only by service manager / admin · Pickup / delivery staff can only tick · Photo required on pickup and delivery submit · Short pickup alerts the service manager · Refilling date needs technician + powder · Final condition required for every cylinder before dispatch · Warn when dispatching a "Repair needed" cylinder · Delivered needs client representative |
 
 Editable by service manager / admin. Save with reason → `audit_logs`.
 

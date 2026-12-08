@@ -93,6 +93,7 @@ export default async function RecordSettingsPage() {
           {[
             ["Register sirf service manager / admin edit kar sakta hai", true],
             ["Pickup / delivery person sirf checklist tick kar sakta hai — koi add / edit / delete nahi", true],
+            ["Pickup aur delivery submit par photo zaroori (bina photo submit nahi hoga)", true],
             ["Kam mile (short pickup) par service manager ko alert", true],
             ["Refilling Date bharne par Technician aur Powder used zaroori", true],
             ["Dispatch se pehle har cylinder ki Final condition zaroori", true],

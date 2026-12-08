@@ -189,7 +189,7 @@ export function FieldJobCard({ job, kind, conditions, locked }: { job: FieldJob;
         ) : ro ? (
           <p className="text-sm text-muted-foreground">{locked ? "Photo kaam ke din li jayegi." : "Koi photo nahi."}</p>
         ) : (
-          <p className="text-sm text-danger">Abhi photo nahi li — submit se pehle condition ki photo lijiye.</p>
+          <p className="text-sm text-danger">Photo zaroori hai — bina photo submit nahi hoga. “Photo lein” dabaiye.</p>
         )}
       </div>
 
@@ -200,13 +200,18 @@ export function FieldJobCard({ job, kind, conditions, locked }: { job: FieldJob;
           ) : locked ? (
             <span className="text-muted-foreground">{locked}</span>
           ) : (
-            <>Tick: <span className="tabular-nums">{got} / {need}</span>{got < need && <span className="ml-1 text-danger">· {need - got} baaki</span>}</>
+            <>
+              Tick: <span className="tabular-nums">{got} / {need}</span>
+              {got < need && <span className="ml-1 text-danger">· {need - got} baaki</span>}
+              {shots.length === 0 && <span className="ml-1 text-danger">· photo baaki</span>}
+            </>
           )}
         </p>
         {!ro && (
           <Button
             type="button"
-            disabled={got === 0}
+            disabled={got === 0 || shots.length === 0}
+            title={shots.length === 0 ? "Pehle photo lijiye" : undefined}
             onClick={() => {
               setDone(true);
               const ph = shots.length ? ` · ${shots.length} photo` : "";
