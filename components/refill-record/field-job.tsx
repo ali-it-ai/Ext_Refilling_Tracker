@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Check, CheckCheck, MapPin, Phone, UserRound } from "lucide-react";
+import { useRef, useState } from "react";
+import { Camera, Check, CheckCheck, ImageIcon, MapPin, Phone, UserRound, X } from "lucide-react";
 import { useToast } from "@/components/crud";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,12 @@ export type FieldJob = {
   lines: FieldLine[];
   done: boolean;
   doneAt: string | null;
+  /** photos already saved with this job (proof) */
+  photoCount: number;
 };
+
+type Shot = { url: string; at: string };
+const stamp = () => new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
 
 /**
  * One pickup / delivery job on the field person's phone.
@@ -29,6 +34,8 @@ export function FieldJobCard({ job, kind, conditions, locked }: { job: FieldJob;
   const [ticks, setTicks] = useState<boolean[][]>(() => job.lines.map((l) => Array.from({ length: l.nos }, (_, j) => job.done && j < l.ticked)));
   const [cond, setCond] = useState<string[]>(() => job.lines.map((l) => l.condition));
   const [done, setDone] = useState(job.done);
+  const [shots, setShots] = useState<Shot[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const ro = done || !!locked;
   const need = job.lines.reduce((s, l) => s + l.nos, 0);
@@ -123,6 +130,69 @@ export function FieldJobCard({ job, kind, conditions, locked }: { job: FieldJob;
         })}
       </ul>
 
+      <div className="flex flex-col gap-2 border-t px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-semibold">
+            Photo proof{" "}
+            <span className="font-normal text-muted-foreground">({kind === "pickup" ? "pickup ke waqt cylinders ki condition" : "deliver kiye saaman ki condition"})</span>
+          </p>
+          {!ro && (
+            <>
+              <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+                <Camera /> Photo lein
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                multiple
+                className="sr-only"
+                aria-label="Photo lein"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  const at = stamp();
+                  setShots((xs) => [...xs, ...files.map((f) => ({ url: URL.createObjectURL(f), at }))]);
+                  e.target.value = "";
+                }}
+              />
+            </>
+          )}
+        </div>
+        {shots.length > 0 ? (
+          <ul className="flex flex-wrap gap-2">
+            {shots.map((p, i) => (
+              <li key={p.url} className="relative size-20 overflow-hidden rounded-lg border bg-muted">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local preview of a just-taken photo */}
+                <img src={p.url} alt={`Photo ${i + 1}`} className="size-full object-cover" />
+                <span className="absolute inset-x-0 bottom-0 bg-black/60 px-1 py-0.5 text-[0.6rem] font-medium text-white">{p.at}</span>
+                {!ro && (
+                  <button
+                    type="button"
+                    aria-label={`Photo ${i + 1} hatayein`}
+                    onClick={() => {
+                      URL.revokeObjectURL(p.url);
+                      setShots((xs) => xs.filter((x) => x.url !== p.url));
+                    }}
+                    className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/60 text-white"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : done && job.photoCount > 0 ? (
+          <p className="flex items-center gap-1.5 text-sm text-success">
+            <ImageIcon className="size-4" /> {job.photoCount} photo proof ke saath submit hua
+          </p>
+        ) : ro ? (
+          <p className="text-sm text-muted-foreground">{locked ? "Photo kaam ke din li jayegi." : "Koi photo nahi."}</p>
+        ) : (
+          <p className="text-sm text-danger">Abhi photo nahi li — submit se pehle condition ki photo lijiye.</p>
+        )}
+      </div>
+
       <div className={cn("flex flex-col gap-2 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between", done ? "bg-success-bg" : got === need ? "bg-success-bg/60" : "bg-muted/50")}>
         <p className="text-sm font-semibold">
           {done ? (
@@ -139,7 +209,8 @@ export function FieldJobCard({ job, kind, conditions, locked }: { job: FieldJob;
             disabled={got === 0}
             onClick={() => {
               setDone(true);
-              toast.show(kind === "pickup" ? "Service manager ke register me update ho gaya — picked." : "Service manager ke register me update ho gaya — Delivered.");
+              const ph = shots.length ? ` · ${shots.length} photo` : "";
+              toast.show(kind === "pickup" ? `Service manager ke register me update ho gaya — picked${ph}.` : `Service manager ke register me update ho gaya — Delivered${ph}.`);
             }}
           >
             <CheckCheck /> {got < need ? `${got} item ${word} — submit` : kind === "pickup" ? "Sab pick ho gaya" : "Sab deliver ho gaya"}

@@ -229,6 +229,13 @@ export const requiredCylinders = (x: RefillRecord) => x.lines.reduce((s, l) => s
 export const shortPicked = (x: RefillRecord) => (x.receiptDate ? x.lines.reduce((s, l) => s + Math.max(0, l.nos - l.picked), 0) : 0);
 export const notHanded = (x: RefillRecord) => (x.deliveryCheckedAt ? x.lines.reduce((s, l) => s + Math.max(0, l.picked - l.handed), 0) : 0);
 export const allCylinders = (x: RefillRecord) => x.lines.flatMap((l) => l.cylinders);
+/** Photo proof saved with the pickup / delivery submit (demo: fixed count; a few jobs have none = gap) */
+export const proofPhotos = (x: RefillRecord, part: "pickup" | "delivery") => {
+  const done = part === "pickup" ? !!x.receiptDate : !!x.deliveryCheckedAt;
+  if (!done) return 0;
+  const n = (x.srNo * (part === "pickup" ? 7 : 11)) % 9;
+  return n === 0 ? 0 : (n % 3) + 1;
+};
 export const repairNeeded = (x: RefillRecord) => allCylinders(x).filter((c) => c.final === "Repair needed").length;
 export const badReceived = (x: RefillRecord) => x.lines.filter((l) => l.condition !== "Ok").reduce((s, l) => s + l.nos, 0);
 export const fmtCap = (l: { capacity: number; unit: CapUnit }) => `${l.capacity} ${l.unit === "kg" ? "kg" : "L"}`;

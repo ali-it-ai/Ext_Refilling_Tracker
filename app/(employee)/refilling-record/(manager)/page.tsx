@@ -18,6 +18,7 @@ import {
   repairNeeded,
   shortPicked,
   fmtCap,
+  proofPhotos,
   stageOf,
   totalCylinders,
   type RefillRecord,
@@ -164,6 +165,7 @@ export default async function RecordDashboard({ searchParams }: { searchParams: 
                       <th>Items</th>
                       <th className="num">Tick</th>
                       <th>Condition</th>
+                      <th className="num">Photo</th>
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -184,6 +186,7 @@ export default async function RecordDashboard({ searchParams }: { searchParams: 
                           <td className="min-w-40 text-xs">{x.lines.map((l) => `${l.type} ${fmtCap(l)} ×${l.nos}`).join(", ")}</td>
                           <td className={cn("num", ok && got < need && "gap")}>{ok ? `${got}/${need}` : `—/${need}`}</td>
                           <td className={cn(ok && cond !== "Ok" && cond !== "Good" && "gap")}>{cond}</td>
+                          <td className={cn("num", ok && proofPhotos(x, show) === 0 && "gap")}>{ok ? (proofPhotos(x, show) || "missing") : "—"}</td>
                           <td>
                             <span className="flex items-center gap-2">
                               <Badge tone={ok ? "green" : "yellow"}>{ok ? (show === "pickup" ? "Picked" : "Delivered") : "Pending"}</Badge>

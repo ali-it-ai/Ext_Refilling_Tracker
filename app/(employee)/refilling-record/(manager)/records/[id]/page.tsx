@@ -6,7 +6,7 @@ import { Box, ClientCard, InfoRow } from "@/components/refill-record/ui";
 import { Badge } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { istDate } from "@/lib/format";
-import { STAGE, daysBetween, fmtCap, notHanded, repairNeeded, requiredCylinders, shortPicked, stageOf, totalCylinders } from "@/lib/refill-record/data";
+import { STAGE, daysBetween, proofPhotos, fmtCap, notHanded, repairNeeded, requiredCylinders, shortPicked, stageOf, totalCylinders } from "@/lib/refill-record/data";
 import { getRecord } from "@/lib/refill-record/queries";
 import { RECORD_BASE } from "@/lib/refill-record/tabs";
 import { cn } from "@/lib/utils";
@@ -67,6 +67,7 @@ export default async function RecordDetail({ params }: { params: Promise<{ id: s
             <InfoRow label="Mile / lena tha" value={x.receiptDate ? `${requiredCylinders(x) - short} / ${requiredCylinders(x)}` : `— / ${requiredCylinders(x)}`} bad={short > 0} />
             {x.salesNote && <InfoRow label="Pickup note" value={x.salesNote} />}
             {x.pickupRemark && <InfoRow label="Pickup remark" value={x.pickupRemark} />}
+            <InfoRow label="Pickup photo proof" value={x.receiptDate ? (proofPhotos(x, "pickup") ? `${proofPhotos(x, "pickup")} photo` : "Missing") : undefined} bad={!!x.receiptDate && proofPhotos(x, "pickup") === 0} />
           </div>
         </Box>
 
@@ -133,6 +134,7 @@ export default async function RecordDetail({ params }: { params: Promise<{ id: s
             <InfoRow label="Delivery person" value={x.deliveryBy} />
             <InfoRow label="Vehicle" value={x.vehicle} />
             <InfoRow label="Delivery checklist" value={x.deliveryCheckedAt ? `Done ${istDate(x.deliveryCheckedAt)}${notHanded(x) ? ` · ${notHanded(x)} nahi diye` : ""}` : x.dispatchDate ? "Pending" : undefined} bad={notHanded(x) > 0} />
+            <InfoRow label="Delivery photo proof" value={x.deliveryCheckedAt ? (proofPhotos(x, "delivery") ? `${proofPhotos(x, "delivery")} photo` : "Missing") : undefined} bad={!!x.deliveryCheckedAt && proofPhotos(x, "delivery") === 0} />
             <InfoRow label="Condition during handover" value={x.handoverCondition ? `${x.handoverCondition}${x.handoverOther ? ` — ${x.handoverOther}` : ""}` : undefined} />
             <InfoRow label="Delivery status" value={<Badge tone={x.deliveryStatus === "Delivered" ? "green" : "yellow"}>{x.deliveryStatus}</Badge>} />
           </div>

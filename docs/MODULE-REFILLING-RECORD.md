@@ -142,6 +142,10 @@ Same screen for **Pickup** and **Delivery**; only the data and the condition opt
   - **Checklist — one row per cylinder type:** "ABC · 6 kg · FireGuard" + `x / y` counter, then **numbered tick boxes,
     one per cylinder** (tap to tick ✓), and a **"Sab"** shortcut to tick all.
   - **Condition** per row (pill buttons): Pickup → **Ok / Damaged / Leaking**; Delivery → **Ok / Good / Other**.
+  - **Photo proof:** "Photo lein" button (opens the phone camera; several photos allowed). Each photo shows a
+    thumbnail with the time stamp and a ✕ to remove it before submit. Pickup: photo of the cylinders' condition at pickup.
+    Delivery: photo of the delivered items at handover. Until a photo is taken the card shows in red
+    "Abhi photo nahi li — submit se pehle condition ki photo lijiye". After submit: "N photo proof ke saath submit hua".
   - Footer: "Tick: 5 / 7 · 2 baaki" (red when short) and the submit button
     ("Sab pick ho gaya" / "5 item pick — submit"; delivery: "Sab deliver ho gaya").
   - After submit: card turns green and locks: "Pickup ho gaya · <date> — register me update". No undo for the field user.
@@ -154,6 +158,7 @@ Same screen for **Pickup** and **Delivery**; only the data and the condition opt
   - Delivery list: entries with **delivery date** = the chosen day (dispatch date, or planned date once refilled).
 
 **On submit (server action):**
+- Both: upload the photos to Storage (evidence files) with time + GPS + taken_by, saved as `refill_record_photos`.
 - Pickup → `nos_picked` per line, `condition` per line, `receipt_date = now`, tick log rows; manager sees "Picked"
   and any shortfall in red ("1 kam mile").
 - Delivery → `nos_handed` per line, `handover_condition`, `delivery_checked_at = now`, **`delivery_status = Delivered`**.
@@ -168,6 +173,7 @@ Same screen for **Pickup** and **Delivery**; only the data and the condition opt
 
    Clicking one opens a table under it (`?show=pickup|delivery`): Sr. (→ record) · Client / address · Pickup by / Delivery by ·
    Items ("ABC 2 kg ×4, DCP 6 kg ×6") · Tick (`9/10`, red when short, `—/7` when not done) · Condition (red when not Ok) ·
+   Photo (count of proof photos; red "missing" when submitted without a photo) ·
    Status (Picked / Delivered / Pending) + **Register** link. Header link: "Pickup person ki screen dekhein →" (admin).
 3. **KPI cards** (with "vs pichla"): Cylinders picked · Refilled / serviced · Delivered · Pending delivery (aaj tak) ·
    Repair needed · Powder used (kg). Each links to the filtered All Records.
@@ -207,7 +213,7 @@ Handover condition and Delivered status are normally filled by the delivery boy'
   **Refilling / service** (refilling date, powder, technician, final condition summary, and a table per cylinder:
   Type · Brand · Lena · Mile · Condition · # · Accessories · Work · Final) ·
   **Dispatch & handover** (dispatch date, client rep, delivery person, vehicle, delivery checklist done + "N nahi diye",
-  handover condition, status).
+  handover condition, status), plus **Pickup photo proof** / **Delivery photo proof** (count, red "Missing").
 
 ### 5.5 Module access
 
@@ -283,6 +289,7 @@ refill_record_lines   id, record_id, ext_type, brand, capacity, cap_unit, nos, r
                       nos_picked, nos_handed
 refill_record_cyls    id, line_id, idx, accessories text[], work text[], final_condition
 refill_record_extra   id, record_id, label, value
+refill_record_photos  id, record_id, part ('pickup'|'delivery'), evidence_file_id, taken_at, taken_by, gps_lat, gps_lng
 refill_record_ticks   id, record_id, line_id, part ('pickup'|'delivery'), cylinder_idx, condition,
                       ticked_by, ticked_at, gps_lat?, gps_lng?                    -- audit of each field tick
 refill_record_settings  next_sr_no, reset_fy, units, lists, alert days, rules

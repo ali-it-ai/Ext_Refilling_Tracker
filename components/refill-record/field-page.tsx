@@ -1,7 +1,7 @@
 import { Chip } from "@/components/filters";
 import { EmptyState } from "@/components/page";
 import { istDate } from "@/lib/format";
-import { DAYS, HANDOVER_CONDITIONS, RECEIVED_CONDITIONS, fmtCap, type DayKey } from "@/lib/refill-record/data";
+import { DAYS, HANDOVER_CONDITIONS, RECEIVED_CONDITIONS, fmtCap, proofPhotos, type DayKey } from "@/lib/refill-record/data";
 import { fieldJobs } from "@/lib/refill-record/queries";
 import { FIELD_BASE } from "@/lib/refill-record/tabs";
 import { hrefWith, type Params } from "@/lib/url";
@@ -31,6 +31,7 @@ export function FieldPage({ kind, p, me }: { kind: "pickup" | "delivery"; p: Par
       ticked: kind === "pickup" ? l.picked : l.handed,
     })),
     done: r.done(x),
+    photoCount: r.done(x) ? proofPhotos(x, kind) : 0,
     doneAt: kind === "pickup" ? (x.receiptDate ? istDate(x.receiptDate) : null) : x.deliveryCheckedAt ? istDate(x.deliveryCheckedAt) : null,
   }));
   const locked = day === "tomorrow" ? "Kal ka kaam — kal tick hoga" : undefined;
