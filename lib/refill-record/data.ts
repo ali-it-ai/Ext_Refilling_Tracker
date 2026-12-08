@@ -209,7 +209,12 @@ export const RECORDS: RefillRecord[] = Array.from({ length: 96 }, (_, i): Refill
   .map((x) => ({ ...x, deliveryPlan: x.dispatchDate ?? (x.refillingDate ? daysAgo(-1) : null) }))
   .sort((a, b) => a.reqDate.localeCompare(b.reqDate))
   .map((x, i) => ({ ...x, srNo: START_SR + i, id: String(START_SR + i) }))
-  .sort((a, b) => b.srNo - a.srNo);
+  .sort((a, b) => b.srNo - a.srNo)
+  // demo: give Ravi Kumar one pending pickup today, so the pickup checklist + photo can be tried
+  .map((x, _i, all) => {
+    const first = all.find((y) => !y.receiptDate && y.broughtBy.by === "team" && y.pickupPlan === daysAgo(0));
+    return x === first ? { ...x, broughtBy: { by: "team" as const, name: "Ravi Kumar" } } : x;
+  });
 
 export const NEXT_SR = START_SR + RECORDS.length;
 
